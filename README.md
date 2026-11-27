@@ -143,88 +143,90 @@ flowchart LR
 
 ```
 silaibook/
-├── docker-compose.yml                    
-├── .env.example                          
-├── .gitignore                            (.env, node_modules, uploads/, logs/)
-├── README.md                             (setup steps)
-├── .github/workflows/ci.yml              
+├── docker-compose.yml                    [A]
+├── .env.example                          [A]
+├── .gitignore                            [A]  (.env, node_modules, uploads/, logs/)
+├── README.md                             [A]  (setup steps)
+├── .github/workflows/ci.yml              [A]
 │
 ├── api/
-│   ├── Dockerfile                        
-│   ├── .dockerignore                     
-│   ├── package.json                      
-│   ├── server.js                         starts app on PORT
+│   ├── Dockerfile                        [A]
+│   ├── .dockerignore                     [A]
+│   ├── package.json                      [A]
+│   ├── server.js                         [A]  starts app on PORT
 │   ├── migrations/
-│   │   └── 001_initial_schema.js         
-│   ├── seeds/seed.js                     
+│   │   └── 001_initial_schema.js         [A]  all 13 tables
+│   ├── seeds/seed.js                     [A + B]
 │   ├── uploads/.gitkeep                  (local fallback only; photos go to Cloudinary)
 │   ├── logs/.gitkeep                     (logs volume mount point)
 │   ├── src/
-│   │   ├── app.js                        express(), middleware, routers, error handler
+│   │   ├── app.js                        [A]  express(), middleware, routers, error handler
 │   │   ├── config/
-│   │   │   ├── env.js                    
-│   │   │   └── db.js                     pg Pool + withTransaction() helper
+│   │   │   ├── env.js                    [A]
+│   │   │   └── db.js                     [A]  pg Pool + withTransaction() helper
 │   │   ├── middleware/
-│   │   │   ├── authenticate.js           
-│   │   │   ├── requireRole.js            
-│   │   │   ├── validate.js               
-│   │   │   ├── rateLimiters.js           
-│   │   │   ├── upload.js                 multer config
-│   │   │   ├── capacityGuard.js          
-│   │   │   └── errorHandler.js           
+│   │   │   ├── authenticate.js           [A]
+│   │   │   ├── requireRole.js            [A]
+│   │   │   ├── validate.js               [A]
+│   │   │   ├── rateLimiters.js           [A]
+│   │   │   ├── upload.js                 [C]  multer config
+│   │   │   ├── capacityGuard.js          [B]
+│   │   │   └── errorHandler.js           [A]
 │   │   ├── utils/
-│   │   │   ├── AppError.js               
-│   │   │   ├── logger.js                 log file write streams
-│   │   │   └── orderNumber.js            
-│   │   ├── events/orderEvents.js         
-│   │   ├── workflow/stateMachine.js      
+│   │   │   ├── AppError.js               [A]
+│   │   │   ├── logger.js                 [A]  log file write streams
+│   │   │   └── orderNumber.js            [B]
+│   │   ├── events/orderEvents.js         [C]
+│   │   ├── workflow/stateMachine.js      [C]
 │   │   ├── validators/
-│   │   │   ├── auth.schema.js            
-│   │   │   ├── garments.schema.js        Zod per garment type
-│   │   │   └── order.schema.js           
+│   │   │   ├── auth.schema.js            [A]
+│   │   │   ├── garments.schema.js        [B]  Zod per garment type
+│   │   │   └── order.schema.js           [B]
 │   │   ├── routes/                       one file per module
-│   │   │   ├── auth.routes.js            
-│   │   │   ├── shop.routes.js            
-│   │   │   ├── customers.routes.js       
-│   │   │   ├── profiles.routes.js        
-│   │   │   ├── orders.routes.js          
-│   │   │   ├── karigars.routes.js        
-│   │   │   ├── payments.routes.js        
-│   │   │   ├── files.routes.js          
-│   │   │   └── reports.routes.js         
+│   │   │   ├── auth.routes.js            [A]
+│   │   │   ├── shop.routes.js            [A]
+│   │   │   ├── customers.routes.js       [B]
+│   │   │   ├── profiles.routes.js        [B]
+│   │   │   ├── orders.routes.js          [B + C]
+│   │   │   ├── karigars.routes.js        [C]
+│   │   │   ├── payments.routes.js        [B]
+│   │   │   ├── files.routes.js           [C]
+│   │   │   └── reports.routes.js         [B]
 │   │   ├── controllers/                  same names, *.controller.js
 │   │   └── services/
-│   │       ├── pdf.service.js            
-│   │       └── csv.service.js            
+│   │       ├── pdf.service.js            [C]
+│   │       └── csv.service.js            [B]
 │   └── tests/                            *.test.js per module
 │
 ├── status-lookup/
-│   ├── Dockerfile                        
-│   ├── package.json                      (only "pg", no Express)
-│   └── server.js                         http.createServer + URL
+│   ├── Dockerfile                        [A]
+│   ├── package.json                      [A]  (only "pg", no Express)
+│   └── server.js                         [A]  http.createServer + URL
 │
 └── client/
-    ├── package.json, vite.config.js      
+    ├── package.json, vite.config.js      [A]
     └── src/
-        ├── main.jsx, App.jsx             
-        ├── api/axios.js                  interceptor adds JWT
+        ├── main.jsx, App.jsx             [A]
+        ├── api/axios.js                  [A]  interceptor adds JWT
         ├── store/
-        │   ├── index.js                  
-        │   ├── authSlice.js              
-        │   └── ordersSlice.js            
-        ├── routes/ProtectedRoute.jsx     
+        │   ├── index.js                  [A]
+        │   ├── authSlice.js              [A]
+        │   └── ordersSlice.js            [C]
+        ├── routes/ProtectedRoute.jsx     [A]
         ├── components/                   shared UI (StatusBadge, OrderCard, ...)
         └── pages/
-            ├── auth/                     Login, Register
-            ├── owner/Settings.jsx        
-            ├── owner/Customers.jsx       
-            ├── owner/NewOrder.jsx        
-            ├── owner/Reports.jsx         
-            ├── owner/Board.jsx           
-            ├── owner/OrderDetail.jsx     
-            ├── karigar/MyPieces.jsx      
-            └── customer/MyOrders.jsx     
+            ├── auth/                     [A]  Login, Register
+            ├── owner/Settings.jsx        [A]
+            ├── owner/Customers.jsx       [B]
+            ├── owner/NewOrder.jsx        [B]
+            ├── owner/Reports.jsx         [B]
+            ├── owner/Board.jsx           [C]
+            ├── owner/OrderDetail.jsx     [C]
+            ├── karigar/MyPieces.jsx      [C]
+            └── customer/MyOrders.jsx     [B]
 ```
+
+`[A]` Owais · `[B]` Maimoona · `[C]` Tehreem. See [Team](#-team).
 
 ---
 
@@ -721,6 +723,14 @@ git push -u origin maimoona/booking
 
 [Conventional Commits](https://www.conventionalcommits.org/): `feat(scope): ...`, `fix(scope): ...`, `docs: ...`, `test: ...`, `refactor: ...`, `chore: ...`.
 
+### Rules
+
+- Never push to `main`. Never commit `.env`.
+- Shared files have one owner (Owais): `app.js`, `db.js`, both `package.json` files, `docker-compose.yml`, `.env.example`. Need a new package or env var? Ask him.
+- `orders.routes.js` is shared by Maimoona (booking block) and Tehreem (workflow block). Each edits only her own block.
+- New migrations: `npm run migrate:create`, reviewed in the PR **before** running on `dev`. Post "running migration X" in the group first. Never edit a migration that has already run.
+- Never run `DROP`, `TRUNCATE` or `DELETE` without `WHERE` on `dev`. Only Owais resets or re-seeds.
+- Test data uses your prefix (`a-`, `b-`, `c-`).
 
 ### Definition of done
 
@@ -794,6 +804,18 @@ Release checklist:
 - [ ] Multiple shops per deployment
 - [ ] Customer self-booking with online advance payment
 - [ ] Offline mode for the karigar view
+
+---
+
+## 👥 Team
+
+| | Member | Role | Modules |
+| --- | --- | --- | --- |
+| **A** | **Muhammad Owais** | Platform lead | Database (Neon), Docker, Express API core, Auth, Shop Settings, Status Lookup service, security, logging, CI, deployment |
+| **B** | **Maimoona** | Measurements and booking | Customers, Measurement Profiles, Order Booking, Payments, Reports and CSV |
+| **C** | **Tehreem** | Workflow and production | State Machine, Karigar accounts and work, Board, Files (Cloudinary, PDF), Events |
+
+Built for **Advanced Web Technologies**, BS Computer Science, COMSATS University Islamabad.
 
 ---
 
