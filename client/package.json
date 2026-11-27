@@ -1,0 +1,6 @@
+{
+  "name": "silaibook-client",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SilaiBook React client (Vite)"
+}

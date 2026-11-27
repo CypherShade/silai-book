@@ -1,0 +1,1 @@
+// Application error class [A]

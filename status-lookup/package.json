@@ -1,0 +1,6 @@
+{
+  "name": "silaibook-status-lookup",
+  "version": "0.1.0",
+  "private": true,
+  "description": "QR status lookup service (native http, only pg)"
+}

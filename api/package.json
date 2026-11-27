@@ -1,0 +1,6 @@
+{
+  "name": "silaibook-api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SilaiBook REST API (Express)"
+}
