@@ -6,11 +6,12 @@
 
 **Every customer's measurements, saved. Every suit, tracked from cutting to delivery. No more paper registers.**
 
+![Next.js](https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
 ![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
 ![Redux](https://img.shields.io/badge/Redux_Toolkit-764ABC?style=for-the-badge&logo=redux&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)
+![Tailwind](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
-![Express](https://img.shields.io/badge/Express-000000?style=for-the-badge&logo=express&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
 ![Neon](https://img.shields.io/badge/Neon-00E599?style=for-the-badge&logo=neon&logoColor=black)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
@@ -20,6 +21,7 @@
 [Features](#-features) ·
 [Architecture](#-architecture) ·
 [Quick start](#-quick-start) ·
+[Developer guide](#-developer-guide) ·
 [API](#-api-reference) ·
 [Database](#-database) ·
 [Team workflow](#-team-workflow) ·
@@ -31,7 +33,7 @@
 
 ## 📌 About
 
-SilaiBook is a full-stack web app for neighbourhood tailor shops (darzi) in Pakistan. It replaces the paper *naap* register and the "is my suit ready?" phone calls with:
+SilaiBook is a full-stack **Next.js** app for neighbourhood tailor shops (darzi) in Pakistan. It replaces the paper *naap* register and the "is my suit ready?" phone calls with:
 
 - saved measurement profiles for every customer and every garment type,
 - order booking that never goes over the shop's daily stitching capacity,
@@ -39,7 +41,7 @@ SilaiBook is a full-stack web app for neighbourhood tailor shops (darzi) in Paki
 - a QR code on every order slip that lets the customer check status from their phone,
 - karigar (craftsman) piece-rate payouts and shop reports.
 
-It was built as the semester project for the **Advanced Web Technologies** course (BS Computer Science, COMSATS University Islamabad).
+It is the semester project for the **Advanced Web Technologies** course (BS Computer Science, COMSATS University Islamabad). The frontend and the REST API live in one Next.js codebase, and **every team member builds both the frontend and the backend of their own modules**.
 
 ### The problem
 
@@ -62,12 +64,13 @@ It was built as the semester project for the **Advanced Web Technologies** cours
 - Check status without logging in, by scanning the QR code on the slip
 
 ### 🏪 Shop Owner
-- Shop settings: daily capacity, garment types, customer prices, karigar rates, closed dates (the pre-Eid "booking band")
-- Customer management: search, walk-in customers without an app account, order history
+- Dashboard: orders due today, overdue, ready but not collected, counts per status
+- Shop settings: daily capacity, garment types, prices, karigar rates, closed dates (the pre-Eid "booking band")
+- Customers: search, walk-in customers, order history, balance due
 - Measurement profiles per garment type (shalwar kameez, kurta, waistcoat, pant, ladies' suit, sherwani)
-- Order booking with multiple items, design reference photos, due-date capacity check and advance payment
-- Kanban board of all orders, today panel (due, overdue, ready but not collected)
-- Assign items to karigars, deliver orders, record payments
+- Order booking with multiple items, design photos, capacity-checked due dates and advance payment
+- Kanban board of all orders, order detail with history, photos and payments
+- Karigar accounts and assignment
 - Printable order slip PDF with QR code
 - Reports with charts and CSV export
 
@@ -76,13 +79,13 @@ It was built as the semester project for the **Advanced Web Technologies** cours
 - Move own items through Cutting → Stitching → Ready
 
 ### ⚙️ Platform
-- JWT authentication with 3 roles and ownership checks
+- JWT in an `httpOnly` cookie, 3 roles, ownership checks, route protection in `middleware.ts`
 - Order state machine with valid and invalid transitions
 - Event-driven side effects (`EventEmitter`): audit log, SMS outbox, karigar payouts
 - Streamed PDF and CSV exports
 - Separate status lookup service built on Node's native `http` module
-- Rate limiting, input validation, parameterized SQL, CORS whitelist, security headers
-- Dockerized development setup, CI on every pull request
+- Rate limiting, Zod validation, parameterized SQL, origin check, CSP and security headers
+- Dockerized development and deployment, CI on every pull request
 
 ---
 
@@ -90,15 +93,16 @@ It was built as the semester project for the **Advanced Web Technologies** cours
 
 | Layer | Technology |
 | --- | --- |
-| **Frontend** | React, Vite, React Router, Redux Toolkit (`createAsyncThunk`), React Hook Form, Zod, Axios, Tailwind CSS, Recharts |
-| **Backend** | Node.js (LTS), Express, native `http` + `url` modules (status service) |
-| **Database** | PostgreSQL on [Neon](https://neon.tech) (cloud), `pg` driver with raw parameterized SQL, `node-pg-migrate` |
-| **Auth & security** | `jsonwebtoken`, `bcrypt`, `helmet`, `cors`, `express-rate-limit`, `express-validator`, Zod |
-| **Files** | `multer` (memory storage), Cloudinary (photos), `pdfkit` + `qrcode` (slips), `pg-query-stream` + `csv-stringify` (exports) |
-| **Logging** | `morgan` + `fs` write streams, stored in a Docker volume |
-| **DevOps** | Git + GitHub, Docker, Docker Compose, GitHub Actions, ESLint, Prettier |
-| **Testing** | Jest, Supertest, Postman |
-| **Hosting** | Render or Railway (API + status service), Vercel (client), Neon (database), Cloudinary (photos) |
+| **Framework** | Next.js (App Router), React, TypeScript (strict) |
+| **Frontend** | Server Components for read pages, Client Components for interactive parts, Redux Toolkit (`createAsyncThunk`), React Hook Form + Zod, Tailwind CSS, Recharts |
+| **Backend** | Next.js Route Handlers (`app/api/**/route.ts`, Node.js runtime), own `withHandler()` middleware chain, `middleware.ts` |
+| **Database** | PostgreSQL on [Neon](https://neon.tech), `pg` with raw parameterized SQL, `node-pg-migrate` |
+| **Auth & security** | `jose` (JWT), `bcryptjs`, Zod, own rate limiter, CSP and security headers |
+| **Files** | Cloudinary (design photos), `pdfkit` + `qrcode` (slips), `pg-query-stream` + `csv-stringify` (exports) |
+| **Status service** | Node.js native `http` + `url`, `pg` |
+| **DevOps** | Git + GitHub, Docker (multi-stage, `standalone` output), Docker Compose, GitHub Actions, ESLint, Prettier |
+| **Testing** | Vitest, Postman, Playwright (optional) |
+| **Hosting** | Render or Railway (Docker) for `web` and `status-lookup`, Neon, Cloudinary |
 
 ---
 
@@ -107,35 +111,46 @@ It was built as the semester project for the **Advanced Web Technologies** cours
 ```mermaid
 flowchart LR
     subgraph Browser
-        C["React client<br/>(Vite, Redux)"]
+        P["Pages<br/>(Server + Client Components)"]
         Q["Customer phone<br/>(QR scan)"]
     end
 
-    subgraph Docker["Docker Compose (development)"]
-        API["api<br/>Express :5000"]
+    subgraph Docker["Docker Compose"]
+        subgraph WEB["web: Next.js :3000"]
+            MW["middleware.ts<br/>role guard"]
+            RH["Route Handlers<br/>app/api/**"]
+            SV["src/server/services<br/>SQL + business rules"]
+        end
         SL["status-lookup<br/>native http :4002"]
         LOGS[("logs volume")]
     end
 
     subgraph Cloud
         DB[("PostgreSQL<br/>Neon")]
-        CL[("Cloudinary<br/>design photos")]
+        CL[("Cloudinary")]
     end
 
-    C -- "REST + JWT" --> API
+    P -- "page request" --> MW
+    P -- "fetch /api + JWT cookie" --> RH
+    MW --> SV
+    RH --> SV
+    SV -- "SQL (pg)" --> DB
+    RH -- "upload stream" --> CL
+    RH -- "logs" --> LOGS
     Q -- "GET /s?o=&p=" --> SL
-    API -- "SQL (pg)" --> DB
     SL -- "read-only SQL" --> DB
-    API -- "upload stream" --> CL
-    API -- "access + audit logs" --> LOGS
 ```
 
-- **`client`**: one React app for all three roles, with role-protected routes.
-- **`api`**: the main REST API (routers → middleware → controllers → SQL).
-- **`status-lookup`**: a small separate service with no Express, used by the QR code. It keeps working even while the API is being redeployed.
-- **Database**: one PostgreSQL database on Neon, shared by both services.
+**Two ways data reaches the screen:**
 
-> The status lookup is a separate lightweight service, not a full microservices architecture, because both services share one database.
+| Path | Used for | How |
+| --- | --- | --- |
+| **Server Component** | Reading: dashboard, reports, customer lists | The page runs on the server and calls a service function directly. No API call, no spinner, database never exposed. |
+| **Client Component → Route Handler** | Changing: forms, the board, uploads | The component calls the REST API with `fetch`; the Route Handler checks auth, validates with Zod, calls the same service, returns JSON. |
+
+Both paths share one service layer in `src/server/services`, so every business rule is written once.
+
+> `status-lookup` is a separate lightweight service, not a full microservices architecture, because it shares the same database.
 
 ---
 
@@ -143,90 +158,111 @@ flowchart LR
 
 ```
 silaibook/
-├── docker-compose.yml                    [A]
+├── docker-compose.yml                    [A]  web + status-lookup, logs volume
 ├── .env.example                          [A]
-├── .gitignore                            [A]  (.env, node_modules, uploads/, logs/)
-├── README.md                             [A]  (setup steps)
-├── .github/workflows/ci.yml              [A]
+├── .gitignore                            [A]  (.env, node_modules, .next/, logs/)
+├── README.md                             [A]  setup steps
+├── .github/workflows/ci.yml              [A]  lint, typecheck, test, docker build
+├── docs/postman/                         [A + B + C]  one collection per member
 │
-├── api/
-│   ├── Dockerfile                        [A]
+├── web/                                  Next.js app: frontend + backend
+│   ├── Dockerfile                        [A]  dev stage + standalone prod stage
 │   ├── .dockerignore                     [A]
-│   ├── package.json                      [A]
-│   ├── server.js                         [A]  starts app on PORT
+│   ├── package.json                      [A]  every package installed in Wave 0
+│   ├── next.config.ts                    [A]  standalone, headers, pdfkit external
+│   ├── tsconfig.json                     [A]
+│   ├── middleware.ts                     [A]  role guard + origin check
 │   ├── migrations/
 │   │   └── 001_initial_schema.js         [A]  all 13 tables
-│   ├── seeds/seed.js                     [A + B]
-│   ├── uploads/.gitkeep                  (local fallback only; photos go to Cloudinary)
+│   ├── seeds/seed.ts                     [A + B]
 │   ├── logs/.gitkeep                     (logs volume mount point)
-│   ├── src/
-│   │   ├── app.js                        [A]  express(), middleware, routers, error handler
-│   │   ├── config/
-│   │   │   ├── env.js                    [A]
-│   │   │   └── db.js                     [A]  pg Pool + withTransaction() helper
-│   │   ├── middleware/
-│   │   │   ├── authenticate.js           [A]
-│   │   │   ├── requireRole.js            [A]
-│   │   │   ├── validate.js               [A]
-│   │   │   ├── rateLimiters.js           [A]
-│   │   │   ├── upload.js                 [C]  multer config
-│   │   │   ├── capacityGuard.js          [B]
-│   │   │   └── errorHandler.js           [A]
-│   │   ├── utils/
-│   │   │   ├── AppError.js               [A]
-│   │   │   ├── logger.js                 [A]  log file write streams
-│   │   │   └── orderNumber.js            [B]
-│   │   ├── events/orderEvents.js         [C]
-│   │   ├── workflow/stateMachine.js      [C]
-│   │   ├── validators/
-│   │   │   ├── auth.schema.js            [A]
-│   │   │   ├── garments.schema.js        [B]  Zod per garment type
-│   │   │   └── order.schema.js           [B]
-│   │   ├── routes/                       one file per module
-│   │   │   ├── auth.routes.js            [A]
-│   │   │   ├── shop.routes.js            [A]
-│   │   │   ├── customers.routes.js       [B]
-│   │   │   ├── profiles.routes.js        [B]
-│   │   │   ├── orders.routes.js          [B + C]
-│   │   │   ├── karigars.routes.js        [C]
-│   │   │   ├── payments.routes.js        [B]
-│   │   │   ├── files.routes.js           [C]
-│   │   │   └── reports.routes.js         [B]
-│   │   ├── controllers/                  same names, *.controller.js
-│   │   └── services/
-│   │       ├── pdf.service.js            [C]
-│   │       └── csv.service.js            [B]
-│   └── tests/                            *.test.js per module
+│   ├── tests/                            *.test.ts, owner = module owner
+│   └── src/
+│       ├── app/                          pages (frontend) + api (backend)
+│       │   ├── layout.tsx                [A]  root layout, StoreProvider
+│       │   ├── page.tsx                  [A]  landing page
+│       │   ├── error.tsx, not-found.tsx  [A]
+│       │   ├── (auth)/login/page.tsx     [A]
+│       │   ├── (auth)/register/page.tsx  [A]
+│       │   ├── owner/
+│       │   │   ├── layout.tsx            [A]  owner nav (all links pre-made)
+│       │   │   ├── page.tsx              [A]  dashboard
+│       │   │   ├── settings/page.tsx     [A]
+│       │   │   ├── customers/page.tsx    [B]
+│       │   │   ├── customers/[id]/page.tsx  [B]
+│       │   │   ├── orders/new/page.tsx   [B]
+│       │   │   ├── reports/page.tsx      [B]
+│       │   │   ├── board/page.tsx        [C]
+│       │   │   ├── orders/[id]/page.tsx  [C]
+│       │   │   └── karigars/page.tsx     [C]
+│       │   ├── karigar/
+│       │   │   ├── layout.tsx            [A]
+│       │   │   └── pieces/page.tsx       [C]
+│       │   ├── customer/
+│       │   │   ├── layout.tsx            [A]
+│       │   │   ├── orders/page.tsx       [B]
+│       │   │   └── measurements/page.tsx [B]
+│       │   └── api/                      Route Handlers = REST API
+│       │       ├── health/route.ts       [A]
+│       │       ├── auth/                 [A]  login, register, logout, me, password
+│       │       ├── shop/route.ts         [A]
+│       │       ├── garment-types/        [A]
+│       │       ├── closed-dates/         [A]
+│       │       ├── dashboard/route.ts    [A]
+│       │       ├── customers/            [B]  incl. [id]/profiles
+│       │       ├── profiles/[id]/route.ts  [B]
+│       │       ├── capacity/route.ts     [B]
+│       │       ├── orders/route.ts       [B]  create + list
+│       │       ├── orders/[id]/route.ts  [B]  get one
+│       │       ├── orders/[id]/payments/ [B]
+│       │       ├── reports/              [B]  JSON + CSV exports
+│       │       ├── orders/[id]/status/   [C]
+│       │       ├── orders/[id]/history/  [C]
+│       │       ├── orders/[id]/items/    [C]  status, karigar, photos
+│       │       ├── orders/[id]/slip/     [C]  PDF stream
+│       │       ├── photos/[id]/route.ts  [C]
+│       │       └── karigars/             [C]  accounts + me/items
+│       ├── components/
+│       │   ├── ui/                       [A]  Button, Input, Card, Modal, Table
+│       │   ├── nav/                      [A]  Sidebar, UserMenu
+│       │   ├── customers/, booking/      [B]
+│       │   ├── measurements/, charts/    [B]
+│       │   ├── payments/PaymentsPanel.tsx  [B]
+│       │   └── board/, orders/, files/   [C]  StatusBadge, OrderCard, PhotoUploader
+│       ├── store/
+│       │   ├── StoreProvider.tsx         [A]
+│       │   ├── index.ts                  [A]  both slices pre-registered
+│       │   ├── authSlice.ts              [A]
+│       │   └── ordersSlice.ts            [C]  board thunks
+│       ├── lib/
+│       │   ├── apiClient.ts              [A]  fetch wrapper for client components
+│       │   └── validators/
+│       │       ├── auth.ts, shop.ts      [A]
+│       │       ├── garments.ts, order.ts [B]
+│       │       └── workflow.ts           [C]
+│       └── server/                       server-only (never sent to browser)
+│           ├── db.ts                     [A]  pg Pool + withTransaction()
+│           ├── env.ts                    [A]
+│           ├── auth/                     [A]  jwt.ts (jose), session.ts
+│           ├── http/                     [A]  withHandler, AppError, rateLimit
+│           ├── logger.ts                 [A]  log file write streams
+│           ├── events/orderEvents.ts     [C]
+│           ├── workflow/stateMachine.ts  [C]
+│           └── services/
+│               ├── shop.ts, dashboard.ts [A]
+│               ├── customers.ts, profiles.ts  [B]
+│               ├── booking.ts, payments.ts    [B]
+│               ├── reports.ts, csv.ts         [B]
+│               ├── workflow.ts, karigars.ts   [C]
+│               └── storage.ts, pdf.ts         [C]
 │
-├── status-lookup/
-│   ├── Dockerfile                        [A]
-│   ├── package.json                      [A]  (only "pg", no Express)
-│   └── server.js                         [A]  http.createServer + URL
-│
-└── client/
-    ├── package.json, vite.config.js      [A]
-    └── src/
-        ├── main.jsx, App.jsx             [A]
-        ├── api/axios.js                  [A]  interceptor adds JWT
-        ├── store/
-        │   ├── index.js                  [A]
-        │   ├── authSlice.js              [A]
-        │   └── ordersSlice.js            [C]
-        ├── routes/ProtectedRoute.jsx     [A]
-        ├── components/                   shared UI (StatusBadge, OrderCard, ...)
-        └── pages/
-            ├── auth/                     [A]  Login, Register
-            ├── owner/Settings.jsx        [A]
-            ├── owner/Customers.jsx       [B]
-            ├── owner/NewOrder.jsx        [B]
-            ├── owner/Reports.jsx         [B]
-            ├── owner/Board.jsx           [C]
-            ├── owner/OrderDetail.jsx     [C]
-            ├── karigar/MyPieces.jsx      [C]
-            └── customer/MyOrders.jsx     [B]
+└── status-lookup/
+    ├── Dockerfile                        [A]
+    ├── package.json                      [A]  (only "pg")
+    └── server.js                         [A]  http.createServer + URL
 ```
 
-`[A]` Owais · `[B]` Maimoona · `[C]` Tehreem. See [Team](#-team).
+`[A]` Owais · `[B]` Maimoona · `[C]` Tehreem. A module's pages and its Route Handlers belong to the same member. See [Team](#-team).
 
 ---
 
@@ -237,8 +273,8 @@ silaibook/
 | Tool | Why |
 | --- | --- |
 | [Git](https://git-scm.com/) | Clone and branch |
-| [Docker Desktop](https://www.docker.com/products/docker-desktop/) | Runs the API and the status service |
-| [Node.js LTS](https://nodejs.org/) | Runs the React client (and the API, if not using Docker) |
+| [Docker Desktop](https://www.docker.com/products/docker-desktop/) | Runs `web` and `status-lookup` with the same Node version for everyone |
+| [Node.js LTS](https://nodejs.org/) | Optional: for running scripts and your editor's TypeScript support outside Docker |
 | Neon `dev` connection string | Ask Owais. Never commit it. |
 | Cloudinary URL | Ask Tehreem. Never commit it. |
 
@@ -253,42 +289,38 @@ cd silaibook
 
 ```bash
 cp .env.example .env
-cp client/.env.example client/.env
 ```
 
-Fill in `DATABASE_URL`, `JWT_SECRET` and `CLOUDINARY_URL` in `.env` (see [Environment variables](#-environment-variables)).
+Fill in `DATABASE_URL`, `JWT_SECRET` and `CLOUDINARY_URL` (see [Environment variables](#-environment-variables)).
 
-### 3. Start the backend
+### 3. Start everything
 
 ```bash
 docker compose up --build
 ```
 
-This builds two images, installs dependencies inside the containers, and starts:
-
 | Service | URL |
 | --- | --- |
-| Express API | http://localhost:5000/api/health |
+| SilaiBook (pages + API) | http://localhost:3000 |
+| API health check | http://localhost:3000/api/health |
 | Status lookup | http://localhost:4002/health |
+
+Code changes reload automatically. On Windows, if they don't, set `WATCHPACK_POLLING=true` in `.env`.
 
 ### 4. Database (only when told to)
 
-The shared `dev` database is already migrated and seeded by Owais. **Do not run these unless the team agreed in the group first:**
+The shared `dev` database is created, migrated and seeded by Owais. **Do not run these unless the team agreed in the group first:**
 
 ```bash
-docker compose exec api npm run migrate     # apply new migrations
-docker compose exec api npm run seed        # load test data (dev only)
+docker compose exec web npm run migrate     # apply new migrations
+docker compose exec web npm run seed        # load test data (dev only)
 ```
 
-### 5. Start the client
+### 5. Editor support (optional)
 
 ```bash
-cd client
-npm install
-npm run dev
+cd web && npm install    # gives your editor the types; the app itself runs in Docker
 ```
-
-Open **http://localhost:5173**.
 
 ### Test accounts (dev seed)
 
@@ -304,34 +336,95 @@ Open **http://localhost:5173**.
 
 ## 🔐 Environment Variables
 
-### Root `.env` (used by `api` and `status-lookup`)
+One `.env` file at the repo root, used by both containers.
 
 | Variable | Example | Description |
 | --- | --- | --- |
 | `NODE_ENV` | `development` | `development` / `production` / `test` |
-| `PORT` | `5000` | Express API port |
 | `DATABASE_URL` | `postgresql://user:pass@ep-xxx-pooler.region.aws.neon.tech/silaibook?sslmode=require` | Neon **pooled** connection string (`dev` branch for development) |
-| `JWT_SECRET` | `a-long-random-string` | Secret for signing tokens |
+| `JWT_SECRET` | `a-long-random-string` | Secret for signing tokens (at least 32 characters) |
 | `JWT_EXPIRES_IN` | `1d` | Token lifetime |
-| `CLIENT_ORIGIN` | `http://localhost:5173` | Only origin allowed by CORS |
+| `APP_ORIGIN` | `http://localhost:3000` | The only origin allowed to call state-changing `/api` routes |
 | `CLOUDINARY_URL` | `cloudinary://key:secret@cloud-name` | Photo storage |
 | `STATUS_PORT` | `4002` | Status lookup service port |
 | `STATUS_BASE_URL` | `http://localhost:4002` | Used in the QR code on order slips |
 | `LOG_DIR` | `/app/logs` | Where log files are written (Docker volume) |
+| `WATCHPACK_POLLING` | `true` | Only if hot reload doesn't work in Docker on Windows |
 
-### `client/.env`
+> `.env` is in `.gitignore`. Only `.env.example`, with empty values, is committed. None of these variables start with `NEXT_PUBLIC_`, so none of them are ever sent to the browser.
 
-| Variable | Example | Description |
-| --- | --- | --- |
-| `VITE_API_URL` | `http://localhost:5000/api` | Base URL for Axios |
+---
 
-> `.env` files are in `.gitignore`. Only `.env.example` files, with empty values, are committed.
+## 👩‍💻 Developer Guide
+
+Every module follows the same three layers. Build them in this order.
+
+### 1. Service: SQL and business rules (`src/server/services`)
+
+```ts
+// src/server/services/customers.ts
+import 'server-only';
+import { db } from '@/server/db';
+
+export async function searchCustomers(q: string) {
+  const { rows } = await db.query(
+    `SELECT id, name, phone FROM users
+      WHERE role = 'customer' AND (name ILIKE $1 OR phone LIKE $1)
+      ORDER BY name LIMIT 20`,
+    [`%${q}%`]
+  );
+  return rows;
+}
+```
+
+### 2. Route Handler: the REST endpoint (`src/app/api`)
+
+```ts
+// src/app/api/customers/route.ts
+import { withHandler } from '@/server/http/handler';
+import { searchCustomers } from '@/server/services/customers';
+
+export const runtime = 'nodejs';
+
+export const GET = withHandler({ roles: ['owner'] }, async ({ req }) => {
+  const q = req.nextUrl.searchParams.get('search') ?? '';
+  return Response.json(await searchCustomers(q));
+});
+```
+
+`withHandler()` is the project's Express-style middleware chain. It runs the rate limit, checks the JWT and role (401 / 403), validates the body with the Zod `schema` you pass (400), and turns any thrown `AppError` or Postgres error into a clean JSON response.
+
+### 3. Page: the UI (`src/app`)
+
+```tsx
+// src/app/owner/customers/page.tsx  (Server Component: reads directly)
+import { searchCustomers } from '@/server/services/customers';
+import CustomerSearch from '@/components/customers/CustomerSearch';
+
+export default async function CustomersPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const { q = '' } = await searchParams;
+  const customers = await searchCustomers(q);
+  return <CustomerSearch initial={customers} />;   // Client Component for typing + debounce
+}
+```
+
+Client Components that change data call the API through `apiClient` (`src/lib/apiClient.ts`), which sends the cookie and throws typed errors.
+
+### Rules of thumb
+
+- Reading data for a page → **Server Component** calling a service.
+- Typing, clicking, dragging, uploading → **Client Component** (`'use client'`) calling `/api`.
+- Anything touching the database or secrets lives in `src/server` and starts with `import 'server-only'`.
+- Route Handlers that use `pg`, `fs`, `pdfkit` or Cloudinary export `runtime = 'nodejs'`.
+- Share one Zod schema between the form and the Route Handler (`src/lib/validators`).
 
 ---
 
 ## 🗄 Database
 
 ### Two Neon branches
+
+Owais creates the Neon project and both branches, and shares only the `dev` connection string.
 
 | Branch | Used by | Contains | Who has the string |
 | --- | --- | --- | --- |
@@ -437,7 +530,7 @@ Two people booking the last slot at the same moment: the second request waits on
 
 ## 🔄 Order Workflow
 
-The state machine runs on each **order item**, since different karigars stitch different items. An order becomes Ready when every item is Ready.
+The state machine (`src/server/workflow/stateMachine.ts`) runs on each **order item**. An order becomes Ready when every item is Ready.
 
 ```mermaid
 stateDiagram-v2
@@ -461,7 +554,7 @@ stateDiagram-v2
 | Karigar moving someone else's item | `403 Forbidden` |
 | Ready → Delivered with balance due | `422` |
 
-**Events fired on transitions** (`orderEvents`, a Node `EventEmitter`):
+**Events fired on transitions** (`src/server/events/orderEvents.ts`, a Node `EventEmitter`):
 
 | Event | Listener does |
 | --- | --- |
@@ -473,96 +566,75 @@ stateDiagram-v2
 
 ## 📡 API Reference
 
-Base URL: `http://localhost:5000/api` · Auth: `Authorization: Bearer <token>`
+Base URL: `http://localhost:3000/api` · Auth: `httpOnly` JWT cookie set by `/api/auth/login`
 
 <details>
-<summary><b>Auth and accounts</b></summary>
+<summary><b>Auth (Owais)</b></summary>
 
 | Method | Endpoint | Access |
 | --- | --- | --- |
 | `POST` | `/auth/register` | Public |
 | `POST` | `/auth/login` | Public (rate-limited) |
+| `POST` | `/auth/logout` | Logged in |
 | `GET` | `/auth/me` | Logged in |
 | `PATCH` | `/auth/password` | Logged in |
-| `POST` | `/karigars` | Owner |
-| `PATCH` | `/karigars/:id` | Owner |
 
 </details>
 
 <details>
-<summary><b>Shop settings</b></summary>
+<summary><b>Shop settings and dashboard (Owais)</b></summary>
 
 | Method | Endpoint | Access |
 | --- | --- | --- |
-| `GET` | `/shop` | Logged in |
-| `PUT` | `/shop` | Owner |
+| `GET` / `PUT` | `/shop` | Logged in / Owner |
 | `GET` | `/garment-types` | Logged in |
 | `PUT` | `/garment-types/:code` | Owner |
 | `POST` | `/closed-dates` | Owner |
 | `DELETE` | `/closed-dates/:date` | Owner |
+| `GET` | `/dashboard` | Owner |
+| `GET` | `/health` | Public |
 
 </details>
 
 <details>
-<summary><b>Customers and measurements</b></summary>
+<summary><b>Customers, measurements, booking, payments, reports (Maimoona)</b></summary>
 
 | Method | Endpoint | Access |
 | --- | --- | --- |
-| `GET` | `/customers?search=` | Owner |
-| `POST` | `/customers` | Owner (walk-in) |
+| `GET` / `POST` | `/customers?search=` | Owner |
 | `GET` | `/customers/:id` | Owner, Customer (own) |
-| `GET` | `/customers/:id/profiles` | Owner, Customer (own) |
-| `POST` | `/customers/:id/profiles` | Owner, Customer (own) |
+| `GET` / `POST` | `/customers/:id/profiles` | Owner, Customer (own) |
 | `PUT` | `/profiles/:id` | Owner, Customer (own) |
-
-</details>
-
-<details>
-<summary><b>Orders, workflow and karigar work</b></summary>
-
-| Method | Endpoint | Access |
-| --- | --- | --- |
 | `GET` | `/capacity?from=&to=` | Owner, Customer |
 | `POST` | `/orders` | Owner (requires `Idempotency-Key` header) |
 | `GET` | `/orders?status=&due=&karigar=` | Owner; Customer gets own |
 | `GET` | `/orders/:id` | Owner, Customer (own), Karigar (assigned) |
+| `POST` | `/orders/:id/payments` | Owner |
+| `GET` | `/reports/payouts?month=` · `/reports/load` · `/reports/revenue` · `/reports/turnaround` | Owner |
+| `GET` | `/reports/payouts/export` · `/reports/orders/export` | Owner (CSV stream) |
+
+</details>
+
+<details>
+<summary><b>Workflow, karigars and files (Tehreem)</b></summary>
+
+| Method | Endpoint | Access |
+| --- | --- | --- |
 | `PATCH` | `/orders/:id/items/:itemId/status` | Karigar (assigned), Owner |
 | `PATCH` | `/orders/:id/status` | Owner (Delivered); Owner or Customer own (Cancelled) |
 | `GET` | `/orders/:id/history` | Owner, Customer (own) |
 | `PATCH` | `/orders/:id/items/:itemId/karigar` | Owner |
+| `GET` / `POST` | `/karigars` | Owner |
+| `PATCH` | `/karigars/:id` | Owner |
 | `GET` | `/karigars/me/items` | Karigar |
-| `POST` | `/orders/:id/payments` | Owner |
-
-</details>
-
-<details>
-<summary><b>Files</b></summary>
-
-| Method | Endpoint | Access |
-| --- | --- | --- |
 | `POST` | `/orders/:id/items/:itemId/photos` | Owner (multipart, images ≤ 3 MB) |
 | `DELETE` | `/photos/:id` | Owner |
-| `GET` | `/photos/:id` | Owner, Customer (own), Karigar (assigned) |
-| `GET` | `/orders/:id/slip.pdf` | Owner, Customer (own) |
+| `GET` | `/orders/:id/slip` | Owner, Customer (own) (PDF stream) |
 
 </details>
 
 <details>
-<summary><b>Reports</b></summary>
-
-| Method | Endpoint | Access |
-| --- | --- | --- |
-| `GET` | `/reports/payouts?month=` | Owner |
-| `GET` | `/reports/payouts.csv?month=` | Owner (streamed) |
-| `GET` | `/reports/load?from=&to=` | Owner |
-| `GET` | `/reports/revenue?year=` | Owner |
-| `GET` | `/reports/turnaround` | Owner |
-| `GET` | `/reports/orders.csv?from=&to=` | Owner (streamed) |
-
-</details>
-
-<details>
-<summary><b>Status lookup service (port 4002, no Express)</b></summary>
+<summary><b>Status lookup service (port 4002, native http)</b></summary>
 
 | Method | Endpoint | Access |
 | --- | --- | --- |
@@ -578,7 +650,7 @@ Base URL: `http://localhost:5000/api` · Auth: `Authorization: Bearer <token>`
 | `200` / `201` / `204` | Success (201 includes a `Location` header) |
 | `400` | Validation failed |
 | `401` | Missing or invalid token |
-| `403` | Wrong role or not the owner of the record |
+| `403` | Wrong role, not the record's owner, or request from another origin |
 | `404` | Not found |
 | `409` | Day is full, duplicate phone or duplicate request |
 | `422` | Invalid status transition |
@@ -597,34 +669,27 @@ Base URL: `http://localhost:5000/api` · Auth: `Authorization: Bearer <token>`
 }
 ```
 
-A full Postman collection is in `docs/postman/`.
+Postman collections (one per member) are in `docs/postman/`.
 
 ---
 
-## 📜 Scripts
+## 📜 Scripts (`web/`)
 
-### `api/`
+Run inside the container with `docker compose exec web <command>`.
 
 | Script | Does |
 | --- | --- |
-| `npm run dev` | Start with nodemon (used by Docker Compose) |
-| `npm start` | Start in production mode |
+| `npm run dev` | Next.js dev server on port 3000 (used by Docker Compose) |
+| `npm run build` | Production build (`standalone` output) |
+| `npm start` | Start the production build |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm test` | Vitest |
 | `npm run migrate` | Apply pending migrations |
 | `npm run migrate:down` | Roll back the last migration |
 | `npm run migrate:create -- <name>` | New timestamped migration file |
 | `npm run seed` | Load test data (**dev branch only**) |
 | `npm run seed:demo` | Load clean demo data (**main branch, Owais only**) |
-| `npm test` | Jest + Supertest |
-| `npm run lint` | ESLint |
-
-### `client/`
-
-| Script | Does |
-| --- | --- |
-| `npm run dev` | Vite dev server on port 5173 |
-| `npm run build` | Production build |
-| `npm run preview` | Preview the build |
-| `npm run lint` | ESLint |
 
 ### Docker
 
@@ -632,8 +697,8 @@ A full Postman collection is in `docs/postman/`.
 | --- | --- |
 | `docker compose up --build` | First run, or after changing `package.json` |
 | `docker compose up` | Daily start (code reloads on save) |
-| `docker compose logs -f api` | Follow API logs |
-| `docker compose exec api sh` | Shell inside the API container |
+| `docker compose logs -f web` | Follow app logs |
+| `docker compose exec web sh` | Shell inside the app container |
 | `docker compose down` | Stop (keeps the logs volume) |
 | `docker compose down -v` | ⚠️ Stop **and delete** volumes |
 
@@ -643,14 +708,15 @@ A full Postman collection is in `docs/postman/`.
 
 ```yaml
 services:
-  api:
-    build: ./api
-    ports: ["5000:5000"]
+  web:
+    build: { context: ./web, target: dev }
+    ports: ["3000:3000"]
     env_file: .env
     command: npm run dev
     volumes:
-      - ./api:/app            # bind mount: live code reload
+      - ./web:/app            # bind mount: live code reload
       - /app/node_modules     # keep the container's own packages
+      - /app/.next            # keep the container's build cache
       - logs:/app/logs        # named volume: access and audit logs
   status-lookup:
     build: ./status-lookup
@@ -660,11 +726,13 @@ volumes:
   logs:
 ```
 
+`web/Dockerfile` has two stages: `dev` (used above) and a production stage that runs `next build` with `output: 'standalone'` and starts `node server.js`. The production image is what Render or Railway runs.
+
 | Volume | Type | Purpose |
 | --- | --- | --- |
-| `logs` | Named volume | Log files survive container restarts and rebuilds |
-| `./api:/app` | Bind mount | Edits on your laptop appear in the container; nodemon restarts |
-| `/app/node_modules` | Anonymous volume | Stops the bind mount from replacing the container's Linux packages |
+| `logs` | Named volume | Log files survive restarts and rebuilds |
+| `./web:/app` | Bind mount | Edits on your laptop appear in the container |
+| `/app/node_modules`, `/app/.next` | Anonymous volumes | Stop the bind mount from replacing the container's packages and build cache |
 
 The database needs no volume (it lives on Neon), and photos need none (they live on Cloudinary).
 
@@ -674,15 +742,16 @@ The database needs no volume (it lives on Neon), and photos need none (they live
 
 | Threat | Protection |
 | --- | --- |
-| SQL injection | Parameterized queries only (`$1, $2`), never string-built SQL |
-| XSS | React escapes output; `dangerouslySetInnerHTML` is never used; status page escapes HTML; `helmet` headers |
-| Brute-force login | `express-rate-limit`: 5 attempts per minute on `/auth/login` |
+| SQL injection | Parameterized queries only (`$1, $2`) |
+| XSS | React escaping; no `dangerouslySetInnerHTML`; CSP and security headers in `next.config.ts`; status page escapes HTML |
+| CSRF / cross-origin calls | `SameSite=Lax` cookie + `middleware.ts` rejects state-changing `/api` requests whose `Origin` is not `APP_ORIGIN` |
+| Token theft by scripts | JWT stored in an `httpOnly` cookie, never in `localStorage` |
+| Brute-force login | Rate limit: 5 attempts per minute on `/api/auth/login` |
 | Flooding | Rate limits on write routes and per-IP limit in the status service |
-| Bad input | `express-validator` on every body and param; Zod for measurement JSON |
-| Cross-site requests | CORS allows only `CLIENT_ORIGIN` |
-| Password leaks | `bcrypt` hashes; passwords never returned or logged |
-| Unauthorized access | JWT + `requireRole()` + ownership checks on every protected route |
-| Leaked secrets | `.env` in `.gitignore`; secrets shared privately, never committed |
+| Bad input | Zod on every body and param, same schemas as the forms |
+| Server code leaking to the browser | Everything in `src/server` imports `server-only` |
+| Unauthorized access | `middleware.ts` guards page areas; `withHandler()` checks role and ownership on every API route |
+| Leaked secrets | `.env` in `.gitignore`; no `NEXT_PUBLIC_` secrets |
 | Order enumeration | Status page needs order number **and** last 4 phone digits; same 404 for both wrong cases |
 
 ---
@@ -690,13 +759,13 @@ The database needs no volume (it lives on Neon), and photos need none (they live
 ## 🧪 Testing
 
 ```bash
-docker compose exec api npm test
+docker compose exec web npm test
 ```
 
-- **Unit:** `stateMachine.js` (every valid and invalid transition), Zod schemas.
-- **Integration (Supertest):** auth and roles, capacity transaction (409 when full), invalid transitions (422), CSV and PDF responses.
-- Tests create their own data with a prefix and clean it up (or run inside a rolled-back transaction), so the shared `dev` database stays usable.
-- CI runs lint, tests and a Docker build on every pull request (`.github/workflows/ci.yml`).
+- **Unit:** `stateMachine.ts` (every valid and invalid transition), Zod schemas, services.
+- **Route Handlers:** tests call the exported `GET` / `POST` functions with a `Request` and check status codes: 401/403 by role, 409 when the day is full, 422 on invalid transitions.
+- Tests create rows with their own prefix and clean them up, so the shared `dev` database stays usable.
+- CI runs lint, type-check, tests and a Docker build on every pull request.
 
 ---
 
@@ -705,16 +774,16 @@ docker compose exec api npm test
 ### Branches
 
 - `main` is protected: changes go in only through a pull request with **1 approval** and **green CI**.
-- Branch names: `<name>/<module>`, for example `owais/auth`, `maimoona/booking`, `tehreem/workflow`.
+- One branch per module slice, holding both its pages and its Route Handlers: `owais/auth`, `maimoona/booking`, `tehreem/workflow`.
 
 ### Daily loop
 
 ```bash
 git checkout main && git pull
 git checkout -b maimoona/booking
-# ...code...
-git commit -m "feat(booking): capacity transaction"
-git pull origin main          # bring in teammates' work daily
+# ...build the service, the Route Handler and the page...
+git commit -m "feat(booking): capacity transaction + new order page"
+git pull origin main
 git push -u origin maimoona/booking
 # open a pull request on GitHub
 ```
@@ -726,20 +795,21 @@ git push -u origin maimoona/booking
 ### Rules
 
 - Never push to `main`. Never commit `.env`.
-- Shared files have one owner (Owais): `app.js`, `db.js`, both `package.json` files, `docker-compose.yml`, `.env.example`. Need a new package or env var? Ask him.
-- `orders.routes.js` is shared by Maimoona (booking block) and Tehreem (workflow block). Each edits only her own block.
+- Shared files have one owner (Owais): `package.json`, `next.config.ts`, `middleware.ts`, the layouts (nav), `store/index.ts`, `src/server/db.ts`, `src/server/http/*`, `docker-compose.yml`, `.env.example`. Need a new package, nav link or env var? Ask him.
+- Every page and `route.ts` already exists as a stub from Wave 0; fill your own, don't create a parallel one.
 - New migrations: `npm run migrate:create`, reviewed in the PR **before** running on `dev`. Post "running migration X" in the group first. Never edit a migration that has already run.
 - Never run `DROP`, `TRUNCATE` or `DELETE` without `WHERE` on `dev`. Only Owais resets or re-seeds.
 - Test data uses your prefix (`a-`, `b-`, `c-`).
 
 ### Definition of done
 
-- [ ] Routes validated, role-protected, correct status codes
-- [ ] Parameterized SQL only; schema changes are new reviewed migrations
-- [ ] React page works for the right role, with loading and error states
+- [ ] Route Handlers use `withHandler()` with roles and a Zod schema; correct status codes
+- [ ] Parameterized SQL only, inside `src/server/services`; schema changes are new reviewed migrations
+- [ ] Pages work for the right role, with loading and error states
+- [ ] `npm run typecheck` passes
 - [ ] At least one test per endpoint group, passing in CI
 - [ ] Requests added to your Postman collection
-- [ ] You can explain the route, the SQL and the React code in the viva
+- [ ] You can explain the page, the Route Handler and the SQL in the viva
 
 ---
 
@@ -747,19 +817,21 @@ git push -u origin maimoona/booking
 
 | Course topic | Where in SilaiBook |
 | --- | --- |
-| Node.js core: modules, event loop, callbacks, events, NPM | Own modules, non-blocking I/O, stream and server callbacks |
+| Node.js core: modules, event loop, callbacks, events, NPM | `src/server` modules, non-blocking I/O, stream and server callbacks |
 | `EventEmitter` | `orderEvents`: audit log, SMS outbox, payouts |
-| Native `http` + `url` | `status-lookup` service, no Express |
-| File system and streams | Uploads, log write streams, streamed PDF and CSV |
+| Native `http` + `url` | `status-lookup` service |
+| File system and streams | Log write streams, streamed PDF and CSV, upload stream to Cloudinary |
 | PostgreSQL: joins, FKs, constraints, transactions, `GROUP BY` | 13 tables, booking transaction, reports |
-| Express: routers, middleware, controllers, error handler | `routes/`, `middleware/`, `controllers/`, `errorHandler.js` |
+| Routers, middleware, controllers, error handling | Next.js equivalents: file-based Route Handlers, `middleware.ts` + `withHandler()`, services, central error mapping |
 | REST: URIs, methods, status codes, statelessness, idempotency | API design, `Idempotency-Key`, `PUT` vs `PATCH` |
-| Auth: JWT, roles | 3 roles + ownership checks |
-| Security: CORS, validation, XSS, rate limiting, SQL injection | See [Security](#-security) |
+| Auth: JWT, roles | `httpOnly` JWT cookie, 3 roles + ownership checks |
+| Security: CORS/origin, validation, XSS, rate limiting, SQL injection | See [Security](#-security) |
 | Business workflow: state machine | Order item lifecycle with 422 on invalid moves |
-| React: JSX, props, state, hooks, forms, Redux/Thunk | All pages, React Hook Form, `createAsyncThunk` |
+| TypeScript | Whole codebase, strict mode |
+| React: JSX, props, state, hooks, forms, Redux/Thunk | All pages, React Hook Form, `createAsyncThunk` on the board |
+| Next.js: App Router, Server/Client Components, layouts, Route Handlers, middleware | The whole app |
 
-Not used on purpose: MongoDB/Mongoose (PostgreSQL + JSONB chosen), Angular (React chosen), sessions/Passport (stateless JWT chosen).
+Not used on purpose: MongoDB/Mongoose (PostgreSQL + JSONB chosen), the Express framework itself (replaced by Next.js Route Handlers as required), Angular (React/Next.js chosen), sessions/Passport (stateless JWT chosen).
 
 ---
 
@@ -767,17 +839,18 @@ Not used on purpose: MongoDB/Mongoose (PostgreSQL + JSONB chosen), Angular (Reac
 
 | Part | Host | Notes |
 | --- | --- | --- |
-| `api` | Render or Railway | Built from `api/Dockerfile`; env vars set in the host dashboard with the **`main`** branch string |
+| `web` | Render or Railway | Built from `web/Dockerfile` (production stage); env vars set in the dashboard with the **`main`** branch string |
 | `status-lookup` | Render or Railway | Built from `status-lookup/Dockerfile` |
-| `client` | Vercel | `VITE_API_URL` set to the live API URL |
 | Database | Neon `main` branch | Migrations + `seed:demo` run by Owais |
 | Photos | Cloudinary | Same account as development |
+
+> Why not Vercel? Serverless functions don't keep memory or files between requests, so the in-memory rate limiter, the `EventEmitter` listeners and the log files would not work reliably. A long-running Docker container keeps them working.
 
 Release checklist:
 1. Merge freeze on `main`.
 2. `DATABASE_URL=<main string> npm run migrate`
 3. `DATABASE_URL=<main string> npm run seed:demo`
-4. Deploy services, then check `/api/health`, `/health`, login and one full order.
+4. Deploy, then check `/api/health`, `:4002/health`, login and one full order.
 
 ---
 
@@ -785,15 +858,16 @@ Release checklist:
 
 | Problem | Fix |
 | --- | --- |
-| First request takes a few seconds | Neon's free tier suspends when idle. Normal. |
+| First request takes a few seconds | Neon's free tier sleeps when idle. Normal. |
 | `too many connections` | Use the **pooled** string (`-pooler` in host). Pool `max` is 5. |
-| `ECONNREFUSED` from the client | Is `docker compose up` running? Is `VITE_API_URL` correct? |
-| CORS error | `CLIENT_ORIGIN` must exactly match the client URL, including the port. |
-| Code changes not showing | Check the bind mount; on Windows, keep the repo inside WSL for fast reloads. |
-| New package not found in container | `docker compose build api` after changing `package.json`. |
-| Photo upload fails | Check `CLOUDINARY_URL`; images only, max 3 MB. |
+| Saved changes don't appear | Set `WATCHPACK_POLLING=true` in `.env` (Windows), or keep the repo inside WSL. |
+| `Module not found` after adding a package | `docker compose build web` |
+| `pdfkit` font file not found | Check `serverExternalPackages: ['pdfkit']` in `next.config.ts`. |
+| `server-only` build error | A client component imported something from `src/server`. Call the API instead. |
+| 403 on every POST | `APP_ORIGIN` must exactly match the URL in the browser, including the port. |
+| Redirected to login | Cookie expired or missing. Log in again. |
 | `relation does not exist` | A migration has not run on `dev`. Ask in the group before running `npm run migrate`. |
-| 401 on every request | Token expired. Log in again. |
+| Photo upload fails | Check `CLOUDINARY_URL`; images only, max 3 MB. |
 
 ---
 
@@ -809,11 +883,13 @@ Release checklist:
 
 ## 👥 Team
 
-| | Member | Role | Modules |
-| --- | --- | --- | --- |
-| **A** | **Muhammad Owais** | Platform lead | Database (Neon), Docker, Express API core, Auth, Shop Settings, Status Lookup service, security, logging, CI, deployment |
-| **B** | **Maimoona** | Measurements and booking | Customers, Measurement Profiles, Order Booking, Payments, Reports and CSV |
-| **C** | **Tehreem** | Workflow and production | State Machine, Karigar accounts and work, Board, Files (Cloudinary, PDF), Events |
+Every member builds **both the frontend and the backend** of their own modules.
+
+| | Member | Modules | Backend | Frontend |
+| --- | --- | --- | --- | --- |
+| **A** | **Muhammad Owais** | Auth, Shop Settings, Dashboard, Status Lookup, Platform | Neon database, migrations, seed, `withHandler()`, auth and settings APIs, status service, Docker, CI, deploy | Scaffold, layouts, Login/Register, Settings, Dashboard |
+| **B** | **Maimoona** | Customers, Measurements, Booking, Payments, Reports | Customers, profiles, booking transaction, payments, reports and CSV | Customer pages, measurement form, New Order, Payments panel, Reports |
+| **C** | **Tehreem** | Workflow, Karigars, Board, Files, Events | State machine, status routes, EventEmitter, karigar API, Cloudinary, PDF | Board (Redux), order detail, karigar pages, photo uploader |
 
 Built for **Advanced Web Technologies**, BS Computer Science, COMSATS University Islamabad.
 
