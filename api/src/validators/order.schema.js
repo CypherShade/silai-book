@@ -1,1 +1,0 @@
-// Order validation [B]

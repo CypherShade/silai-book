@@ -1,1 +1,1 @@
-# CI: lint, test and Docker build on every pull request [A]
+# CI: lint, typecheck, test and Docker build on every pull request [A]

@@ -1,1 +1,0 @@
-// Karigar: my pieces [C]

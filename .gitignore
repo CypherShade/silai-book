@@ -1,8 +1,5 @@
 .env
 node_modules/
-api/uploads/*
-!api/uploads/.gitkeep
-api/logs/*
-!api/logs/.gitkeep
-client/.env
-client/dist/
+.next/
+web/logs/*
+!web/logs/.gitkeep

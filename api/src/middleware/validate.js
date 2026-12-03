@@ -1,1 +1,0 @@
-// Validation result handler [A]

@@ -1,0 +1,6 @@
+{
+  "name": "silaibook-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SilaiBook Next.js app: pages (frontend) + Route Handlers (REST API)"
+}
