@@ -14,16 +14,12 @@
 
 import { NextResponse, type NextRequest } from 'next/server';
 import { jwtVerify } from 'jose';
+import { isRole, ROLE_HOME, type Role } from '@/lib/validators/auth';
 
+// Same values as src/server/auth/jwt.ts (not imported: that file is server-only
+// and reads the fully validated env, which middleware shouldn't depend on).
 const SESSION_COOKIE = 'sb_session';
-
-type Role = 'owner' | 'karigar' | 'customer';
-
-const ROLE_HOME: Record<Role, string> = {
-  owner: '/owner',
-  karigar: '/karigar/pieces',
-  customer: '/customer/orders',
-};
+const ISSUER = 'silaibook';
 
 /** First path segment -> role allowed in that area. */
 const AREA_ROLE: Record<string, Role> = {
@@ -33,10 +29,6 @@ const AREA_ROLE: Record<string, Role> = {
 };
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
-
-function isRole(value: unknown): value is Role {
-  return value === 'owner' || value === 'karigar' || value === 'customer';
-}
 
 // ---------------------------------------------------------------------------
 // Session
@@ -62,7 +54,7 @@ async function readSession(req: NextRequest): Promise<{ role: Role } | null> {
   const key = getSecretKey();
   if (!key) return null;
   try {
-    const { payload } = await jwtVerify(token, key, { algorithms: ['HS256'] });
+    const { payload } = await jwtVerify(token, key, { algorithms: ['HS256'], issuer: ISSUER });
     return isRole(payload.role) ? { role: payload.role } : null;
   } catch {
     // Expired, tampered with, or signed with an old secret.
