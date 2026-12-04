@@ -22,6 +22,15 @@ pg.types.setTypeParser(pg.types.builtins.DATE, (value) => value);
 // count(*) and SUM() over integers return bigint; our numbers always fit in a JS number.
 pg.types.setTypeParser(pg.types.builtins.INT8, (value) => Number(value));
 
+/**
+ * Today's date in the shop's time zone, for use inside SQL:
+ *   `WHERE due_date = ${SQL_TODAY}`
+ * Neon runs in UTC, so plain CURRENT_DATE is "yesterday" in Pakistan until 5 a.m.
+ * (It is a constant expression, never user input, so interpolating it is safe.)
+ */
+export const SHOP_TIME_ZONE = 'Asia/Karachi';
+export const SQL_TODAY = `(now() AT TIME ZONE '${SHOP_TIME_ZONE}')::date`;
+
 // Kept on globalThis so dev hot reloads reuse one pool instead of leaking connections.
 const globalForDb = globalThis as unknown as { sbPool?: pg.Pool };
 
