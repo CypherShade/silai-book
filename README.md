@@ -427,6 +427,8 @@ One `.env` file at the repo root, used by both containers.
 | `CLOUDINARY_URL` | `cloudinary://key:secret@cloud-name` | Photo storage |
 | `STATUS_PORT` | `4002` | Status lookup service port |
 | `STATUS_BASE_URL` | `http://localhost:4002` | Used in the QR code on order slips |
+| `TRUST_PROXY` | `true` | Only when deployed behind Render/Railway: rate limits read the client IP from the proxy's (last) `X-Forwarded-For` entry. Leave empty locally. |
+| `CLIENT_IP_HEADER` | `x-real-ip` | Optional, status service only: a header the host sets to the real client IP. Used only with `TRUST_PROXY=true`. |
 | `LOG_DIR` | `/app/logs` | Where log files are written (Docker volume) |
 | `WATCHPACK_POLLING` | `true` | Only if hot reload doesn't work in Docker on Windows |
 
