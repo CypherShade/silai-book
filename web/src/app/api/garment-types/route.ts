@@ -1,10 +1,14 @@
 // GET /api/garment-types [A]
 //
-// Wave 0 placeholder: answers 501 Not Implemented until Owais builds it
-// with withHandler() (see the Developer Guide in the README).
+// Any logged-in user. 200 { garmentTypes }
+// The owner gets every type with karigar rates; everyone else gets active
+// types without karigar rates.
 
-import { notImplemented } from '@/server/http/handler';
+import { withHandler } from '@/server/http/handler';
+import { listGarmentTypes } from '@/server/services/shop';
 
 export const runtime = 'nodejs';
 
-export const GET = notImplemented;
+export const GET = withHandler({ roles: ['owner', 'karigar', 'customer'] }, async ({ user }) => {
+  return Response.json({ garmentTypes: await listGarmentTypes({ forOwner: user.role === 'owner' }) });
+});
