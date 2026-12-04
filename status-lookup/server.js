@@ -19,9 +19,12 @@ import pg from 'pg';
 
 const PORT = Number(process.env.PORT || process.env.STATUS_PORT || 4002);
 const DATABASE_URL = process.env.DATABASE_URL;
-// Only trust X-Forwarded-For behind a known proxy (Render/Railway). Otherwise
-// any client could fake its IP and dodge the rate limit.
+// Client IP for the rate limit (see clientIp below).
+//   TRUST_PROXY=true       behind Render/Railway: read the proxy's X-Forwarded-For entry.
+//   CLIENT_IP_HEADER=name  optional: a header your host sets to the real client IP
+//                          (e.g. x-real-ip). Only read when TRUST_PROXY=true.
 const TRUST_PROXY = process.env.TRUST_PROXY === 'true';
+const CLIENT_IP_HEADER = (process.env.CLIENT_IP_HEADER || '').trim().toLowerCase();
 
 const RATE_LIMIT_MAX = 10; // lookups per IP...
 const RATE_LIMIT_WINDOW_MS = 60_000; // ...per minute
@@ -113,10 +116,29 @@ setInterval(() => {
   for (const [ip, entry] of hits) if (entry.resetAt <= now) hits.delete(ip);
 }, RATE_LIMIT_WINDOW_MS).unref();
 
+/**
+ * The address to rate-limit by.
+ *
+ * Without a proxy, the TCP socket address is the client and can't be faked.
+ *
+ * Behind a proxy, every request arrives from the proxy, so the real client is in
+ * X-Forwarded-For. A client can send its own X-Forwarded-For; the proxy then
+ * APPENDS the address it saw. So the FIRST entry is whatever the client wrote,
+ * and only the LAST entry (added by our one trusted proxy) can be believed.
+ * Reading the first entry would let anyone dodge the limit by sending a new
+ * fake IP with every request.
+ */
 function clientIp(req) {
   if (TRUST_PROXY) {
+    if (CLIENT_IP_HEADER) {
+      const value = req.headers[CLIENT_IP_HEADER];
+      if (typeof value === 'string' && value.trim()) return value.trim();
+    }
     const fwd = req.headers['x-forwarded-for'];
-    if (typeof fwd === 'string' && fwd.length > 0) return fwd.split(',')[0].trim();
+    if (typeof fwd === 'string' && fwd.length > 0) {
+      const parts = fwd.split(',').map((p) => p.trim()).filter(Boolean);
+      if (parts.length > 0) return parts[parts.length - 1];
+    }
   }
   return req.socket.remoteAddress || 'unknown';
 }
