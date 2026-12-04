@@ -1,4 +1,31 @@
+# Rebuilt inside the image
 node_modules
 .next
-logs
+out
+next-env.d.ts
+*.tsbuildinfo
+
+# Secrets: env vars are supplied at runtime, never baked into the image
 .env
+.env.*
+
+# Runtime output (the logs volume is mounted here)
+logs
+
+# Test and tooling output
+coverage
+playwright-report
+test-results
+npm-debug.log*
+*.log
+
+# Not needed in the image
+Dockerfile
+.dockerignore
+.git
+.gitignore
+.vscode
+.idea
+*.md
+.DS_Store
+Thumbs.db
