@@ -15,9 +15,7 @@
 <br />
 <div align="center">
   <a href="https://github.com/CypherShade/silai-book">
-    <!-- Add a logo at docs/images/logo.png and replace the emoji below with:
-         <img src="docs/images/logo.png" alt="SilaiBook logo" width="80" height="80"> -->
-    <h1>🧵</h1>
+    <img src="docs/images/logo.png" alt="SilaiBook logo" width="120" height="120">
   </a>
 
   <h1 align="center">SilaiBook</h1>
