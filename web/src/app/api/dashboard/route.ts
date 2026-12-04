@@ -1,10 +1,14 @@
 // GET /api/dashboard [A]
 //
-// Wave 0 placeholder: answers 501 Not Implemented until Owais builds it
-// with withHandler() (see the Developer Guide in the README).
+// Owner. 200 { counts, dueToday, overdue, readyNotCollected, load, today }
+// The owner home page reads the same data through the service directly;
+// this endpoint is for clients that need JSON (Postman, a future mobile app).
 
-import { notImplemented } from '@/server/http/handler';
+import { withHandler } from '@/server/http/handler';
+import { getDashboard } from '@/server/services/dashboard';
 
 export const runtime = 'nodejs';
 
-export const GET = notImplemented;
+export const GET = withHandler({ roles: ['owner'] }, async () => {
+  return Response.json(await getDashboard());
+});

@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "5b0c7c3e-0a1e-4c55-9d3b-6f1d2a7e0a01",
-    "name": "SilaiBook · Owais (Health + Auth)",
-    "description": "Owais's requests: health checks and the auth API.\n\nUse with the \"SilaiBook · local dev\" environment and run the whole collection in order\n(Runner, or `npx newman run`). Postman keeps the httpOnly session cookie between requests,\njust like a browser.\n\nEach run registers one throwaway customer named \"a-postman …\" with a 0399 phone number\n(the a- prefix marks Owais's test data on the shared dev database).\n\nRate limits: login allows 5 attempts per minute and register 5 per 10 minutes from one\naddress. One run uses 4 logins and 2 registers, so wait a minute between full runs.",
+    "name": "SilaiBook · Owais (Auth, Shop settings, Dashboard)",
+    "description": "Owais's requests: health checks, auth, shop settings and the dashboard.\n\nUse with the \"SilaiBook · local dev\" environment and run the whole collection in order\n(Runner, or `npx newman run`). Postman keeps the httpOnly session cookie between requests,\njust like a browser.\n\nEach run registers one throwaway customer named \"a-postman …\" with a 0399 phone number\n(the a- prefix marks Owais's test data on the shared dev database). The settings\nrequests write back the values they read, and the closed date they add is removed again.\n\nRate limits: login allows 5 attempts per minute and register 5 per 10 minutes from one\naddress. One run uses 4 logins and 2 registers, so wait a minute between full runs.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -548,7 +548,145 @@
               }
             }
           }
+        }
+      ]
+    },
+    {
+      "name": "Customer limits (logged in as the new customer)",
+      "item": [
+        {
+          "name": "Garment types · no karigar rates",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('karigar rates hidden', () => pm.expect(pm.response.json().garmentTypes.every((g) => !('karigarRate' in g))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/garment-types",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "garment-types"
+              ]
+            }
+          }
         },
+        {
+          "name": "Shop · customer may read",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/shop",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "shop"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Shop · customer may not change → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));",
+                  "pm.test('error code FORBIDDEN', () => pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/shop",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "shop"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Hacked\",\n  \"dailyCapacity\": 999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Dashboard · owner only → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/dashboard",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "dashboard"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Owner",
+      "item": [
         {
           "name": "Login · owner",
           "event": [
@@ -623,7 +761,487 @@
               ]
             }
           }
+        }
+      ]
+    },
+    {
+      "name": "Shop settings (owner)",
+      "item": [
+        {
+          "name": "Get shop",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const { name, phone, address, dailyCapacity } = pm.response.json().shop;",
+                  "pm.collectionVariables.set('shopBody', JSON.stringify({ name, phone, address, dailyCapacity }));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/shop",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "shop"
+              ]
+            },
+            "description": "Saves the current settings so the PUT below writes them back unchanged."
+          }
         },
+        {
+          "name": "Put shop · same values → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/shop",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "shop"
+              ]
+            },
+            "description": "PUT replaces the whole resource. Sending the same values twice changes nothing (idempotent).",
+            "body": {
+              "mode": "raw",
+              "raw": "{{shopBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Put shop · negative capacity → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('dailyCapacity flagged', () => pm.expect(pm.response.json().error.details[0].path).to.eql('dailyCapacity'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/shop",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "shop"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Any shop\",\n  \"dailyCapacity\": -1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Garment types · with karigar rates",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const kurta = pm.response.json().garmentTypes.find((g) => g.code === 'kurta');",
+                  "pm.test('owner sees karigar rate', () => pm.expect(kurta.karigarRate).to.be.a('number'));",
+                  "const { code, ...body } = kurta;",
+                  "pm.collectionVariables.set('kurtaBody', JSON.stringify(body));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/garment-types",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "garment-types"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Put garment type · same values → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/garment-types/kurta",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "garment-types",
+                "kurta"
+              ]
+            },
+            "description": "Upsert: 200 when the code exists, 201 + Location when it is new.",
+            "body": {
+              "mode": "raw",
+              "raw": "{{kurtaBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Put garment type · rate above price → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/garment-types/kurta",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "garment-types",
+                "kurta"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Kurta\",\n  \"fieldDefinitions\": [\n    {\n      \"key\": \"length\",\n      \"label\": \"Length\"\n    }\n  ],\n  \"customerPrice\": 100,\n  \"karigarRate\": 200\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Close a date → 201",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = new Date();",
+                  "d.setDate(d.getDate() + 60 + Math.floor(Math.random() * 30));",
+                  "pm.collectionVariables.set('closeDate', d.toLocaleDateString('en-CA'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Location header', () => pm.expect(pm.response.headers.get('Location')).to.eql('/api/closed-dates/' + pm.collectionVariables.get('closeDate')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/closed-dates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "closed-dates"
+              ]
+            },
+            "description": "Picks a random date 60-90 days ahead, normally free of bookings.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"{{closeDate}}\",\n  \"reason\": \"a-postman test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Close the same date → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('error code ALREADY_CLOSED', () => pm.expect(pm.response.json().error.code).to.eql('ALREADY_CLOSED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/closed-dates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "closed-dates"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"{{closeDate}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Close an impossible date → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/closed-dates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "closed-dates"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2026-02-30\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reopen the date → 204",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/closed-dates/{{closeDate}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "closed-dates",
+                "{{closeDate}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reopen again → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/closed-dates/{{closeDate}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "closed-dates",
+                "{{closeDate}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard (owner)",
+      "item": [
+        {
+          "name": "Dashboard",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.test('has the four sections', () => pm.expect(d).to.include.keys('counts', 'dueToday', 'overdue', 'readyNotCollected', 'load'));",
+                  "pm.test('7 days of load', () => pm.expect(d.load).to.have.lengthOf(7));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/dashboard",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "dashboard"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Finish",
+      "item": [
         {
           "name": "Logout · owner",
           "event": [
@@ -709,6 +1327,18 @@
     },
     {
       "key": "newPassword",
+      "value": ""
+    },
+    {
+      "key": "shopBody",
+      "value": ""
+    },
+    {
+      "key": "kurtaBody",
+      "value": ""
+    },
+    {
+      "key": "closeDate",
       "value": ""
     }
   ]
