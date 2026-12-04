@@ -1,5 +1,29 @@
+# Secrets: only .env.example (empty values) is committed
 .env
+.env.*
+!.env.example
+
+# Dependencies
 node_modules/
+
+# Next.js build output
 .next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Logs (keep the folder for the Docker volume mount)
 web/logs/*
 !web/logs/.gitkeep
+*.log
+npm-debug.log*
+
+# Tests
+coverage/
+playwright-report/
+test-results/
+
+# Editors and OS
+.idea/
+.DS_Store
+Thumbs.db

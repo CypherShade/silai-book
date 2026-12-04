@@ -1,1 +1,430 @@
 // http.createServer + URL: GET /s and /health [A]
+//
+// Public order status page reached by scanning the QR code on an order slip.
+//   GET /s                    -> lookup form
+//   GET /s?o=SB-1042&p=4417   -> status of order SB-1042, if 4417 matches the
+//                                last 4 digits of the customer's phone
+//   GET /health               -> liveness check (no database call)
+//
+// Read-only: it only runs SELECTs against the shared database. Built on Node's
+// native http module on purpose; its only dependency is "pg".
+
+import http from 'node:http';
+import { randomBytes } from 'node:crypto';
+import pg from 'pg';
+
+// ---------------------------------------------------------------------------
+// Config
+// ---------------------------------------------------------------------------
+
+const PORT = Number(process.env.PORT || process.env.STATUS_PORT || 4002);
+const DATABASE_URL = process.env.DATABASE_URL;
+// Only trust X-Forwarded-For behind a known proxy (Render/Railway). Otherwise
+// any client could fake its IP and dodge the rate limit.
+const TRUST_PROXY = process.env.TRUST_PROXY === 'true';
+
+const RATE_LIMIT_MAX = 10; // lookups per IP...
+const RATE_LIMIT_WINDOW_MS = 60_000; // ...per minute
+
+const ORDER_NO_RE = /^SB-\d{1,10}$/;
+const PHONE_LAST4_RE = /^\d{4}$/;
+
+if (!DATABASE_URL) {
+  console.error('[status-lookup] DATABASE_URL is not set. Add it to .env.');
+  process.exit(1);
+}
+
+// ---------------------------------------------------------------------------
+// Database
+// ---------------------------------------------------------------------------
+
+const pool = new pg.Pool({
+  connectionString: DATABASE_URL,
+  max: 5,
+  idleTimeoutMillis: 30_000,
+  connectionTimeoutMillis: 10_000, // Neon free tier can take a few seconds to wake
+  query_timeout: 10_000,
+  application_name: 'silaibook-status-lookup',
+});
+
+pool.on('error', (err) => {
+  // An idle client died (e.g. Neon suspended). The pool replaces it.
+  log('warn', 'idle db client error', { message: err.message });
+});
+
+/**
+ * Returns the order, or null when the order number does not exist OR the phone
+ * digits do not match. Both cases look the same to the caller so nobody can
+ * discover which order numbers exist.
+ */
+async function findOrder(orderNo, phoneLast4) {
+  const { rows } = await pool.query(
+    `SELECT o.id,
+            o.order_no,
+            o.status,
+            to_char(o.due_date, 'YYYY-MM-DD') AS due_date,
+            o.total,
+            COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.order_id = o.id), 0)::int AS paid,
+            (SELECT s.name FROM shop s LIMIT 1) AS shop_name
+       FROM orders o
+       JOIN users u ON u.id = o.customer_id
+      WHERE o.order_no = $1
+        AND right(regexp_replace(u.phone, '\\D', '', 'g'), 4) = $2`,
+    [orderNo, phoneLast4],
+  );
+  const order = rows[0];
+  if (!order) return null;
+
+  const items = await pool.query(
+    `SELECT gt.name AS garment, oi.status
+       FROM order_items oi
+       JOIN garment_types gt ON gt.code = oi.garment_code
+      WHERE oi.order_id = $1
+      ORDER BY oi.id`,
+    [order.id],
+  );
+  order.items = items.rows;
+  return order;
+}
+
+// ---------------------------------------------------------------------------
+// Rate limiting (in memory, fixed window per IP)
+// ---------------------------------------------------------------------------
+
+const hits = new Map(); // ip -> { count, resetAt }
+
+function rateLimit(ip) {
+  const now = Date.now();
+  let entry = hits.get(ip);
+  if (!entry || entry.resetAt <= now) {
+    entry = { count: 0, resetAt: now + RATE_LIMIT_WINDOW_MS };
+    hits.set(ip, entry);
+  }
+  entry.count += 1;
+  return {
+    allowed: entry.count <= RATE_LIMIT_MAX,
+    retryAfterSec: Math.ceil((entry.resetAt - now) / 1000),
+  };
+}
+
+// Drop expired entries so the map can't grow forever.
+setInterval(() => {
+  const now = Date.now();
+  for (const [ip, entry] of hits) if (entry.resetAt <= now) hits.delete(ip);
+}, RATE_LIMIT_WINDOW_MS).unref();
+
+function clientIp(req) {
+  if (TRUST_PROXY) {
+    const fwd = req.headers['x-forwarded-for'];
+    if (typeof fwd === 'string' && fwd.length > 0) return fwd.split(',')[0].trim();
+  }
+  return req.socket.remoteAddress || 'unknown';
+}
+
+// ---------------------------------------------------------------------------
+// Presentation
+// ---------------------------------------------------------------------------
+
+const STATUS_LABELS = {
+  booked: 'Booked',
+  cutting: 'Cutting',
+  stitching: 'Stitching',
+  ready: 'Ready for pickup',
+  alterationrequested: 'Alteration in progress',
+  delivered: 'Delivered',
+  cancelled: 'Cancelled',
+};
+
+// Steps shown in the progress bar. An alteration sits at the Stitching step.
+const STEPS = ['booked', 'cutting', 'stitching', 'ready', 'delivered'];
+
+/** 'AlterationRequested', 'alteration_requested' and 'Alteration Requested' all -> 'alterationrequested' */
+function statusKey(status) {
+  return String(status ?? '').toLowerCase().replace(/[^a-z]/g, '');
+}
+
+function statusLabel(status) {
+  return STATUS_LABELS[statusKey(status)] ?? String(status ?? '');
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatRs(amount) {
+  return `Rs ${Number(amount || 0).toLocaleString('en-PK')}`;
+}
+
+/** '2026-12-18' -> 'Fri, 18 Dec 2026' without any timezone shifting. */
+function formatDate(isoDate) {
+  if (!isoDate) return '';
+  const [y, m, d] = isoDate.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+function layout({ title, body, nonce, shopName }) {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>${escapeHtml(title)}</title>
+<style nonce="${nonce}">
+  :root { color-scheme: light dark; --accent: #0f766e; --muted: #6b7280; --line: #e5e7eb; --card: #fff; --bg: #f3f4f6; }
+  @media (prefers-color-scheme: dark) { :root { --line: #374151; --card: #1f2937; --bg: #111827; --muted: #9ca3af; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); }
+  main { max-width: 480px; margin: 0 auto; padding: 24px 16px; }
+  .brand { font-weight: 700; color: var(--accent); margin: 0 0 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  h1 { font-size: 1.25rem; margin: 0 0 4px; }
+  .muted { color: var(--muted); font-size: .9rem; }
+  .badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-weight: 600; background: #ccfbf1; color: #115e59; margin: 12px 0; }
+  .badge.ready { background: #dcfce7; color: #166534; }
+  .badge.cancelled { background: #fee2e2; color: #991b1b; }
+  .steps { display: flex; gap: 4px; margin: 8px 0 4px; list-style: none; padding: 0; }
+  .steps li { flex: 1; height: 6px; border-radius: 3px; background: var(--line); }
+  .steps li.done { background: var(--accent); }
+  .step-names { display: flex; justify-content: space-between; font-size: .7rem; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+  th, td { text-align: left; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  td:last-child, th:last-child { text-align: right; }
+  dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 16px 0 0; }
+  dd { margin: 0; text-align: right; font-weight: 600; }
+  label { display: block; font-weight: 600; margin: 12px 0 4px; }
+  input { width: 100%; padding: 10px 12px; font-size: 1rem; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; }
+  button { margin-top: 16px; width: 100%; padding: 12px; font-size: 1rem; font-weight: 600; border: 0; border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer; }
+  .error { color: #b91c1c; margin: 0 0 8px; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+<p class="brand">${escapeHtml(shopName || 'SilaiBook')}</p>
+${body}
+</main>
+</body>
+</html>`;
+}
+
+function formPage({ nonce, orderNo = '', error = '' }) {
+  const body = `<div class="card">
+  <h1>Check your order</h1>
+  <p class="muted">Enter the order number from your slip and the last 4 digits of your phone number.</p>
+  ${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
+  <form method="get" action="/s">
+    <label for="o">Order number</label>
+    <input id="o" name="o" value="${escapeHtml(orderNo)}" placeholder="SB-1042" autocomplete="off" required>
+    <label for="p">Last 4 digits of phone</label>
+    <input id="p" name="p" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="4417" autocomplete="off" required>
+    <button type="submit">Check status</button>
+  </form>
+</div>`;
+  return layout({ title: 'Check your order', body, nonce });
+}
+
+function orderPage({ nonce, order }) {
+  const key = statusKey(order.status);
+  const cancelled = key === 'cancelled';
+  const stepKey = key === 'alterationrequested' ? 'stitching' : key;
+  const stepIndex = STEPS.indexOf(stepKey);
+  const balance = Math.max(0, Number(order.total) - Number(order.paid));
+
+  const steps = cancelled
+    ? ''
+    : `<ol class="steps" aria-hidden="true">${STEPS.map(
+        (_, i) => `<li class="${i <= stepIndex ? 'done' : ''}"></li>`,
+      ).join('')}</ol>
+  <div class="step-names" aria-hidden="true">${STEPS.map((s) => `<span>${escapeHtml(STATUS_LABELS[s].split(' ')[0])}</span>`).join('')}</div>`;
+
+  const items = order.items.length
+    ? `<table>
+    <thead><tr><th>Item</th><th>Status</th></tr></thead>
+    <tbody>${order.items
+      .map((it) => `<tr><td>${escapeHtml(it.garment)}</td><td>${escapeHtml(statusLabel(it.status))}</td></tr>`)
+      .join('')}</tbody>
+  </table>`
+    : '';
+
+  const body = `<div class="card">
+  <h1>Order ${escapeHtml(order.order_no)}</h1>
+  <p class="muted">Due ${escapeHtml(formatDate(order.due_date))}</p>
+  <span class="badge ${key === 'ready' ? 'ready' : cancelled ? 'cancelled' : ''}">${escapeHtml(statusLabel(order.status))}</span>
+  ${steps}
+  ${items}
+  <dl>
+    <dt>Total</dt><dd>${escapeHtml(formatRs(order.total))}</dd>
+    <dt>Paid</dt><dd>${escapeHtml(formatRs(order.paid))}</dd>
+    <dt>Balance due</dt><dd>${escapeHtml(formatRs(balance))}</dd>
+  </dl>
+</div>
+<p class="muted"><a href="/s">Check another order</a></p>`;
+
+  return layout({ title: `Order ${order.order_no}`, body, nonce, shopName: order.shop_name });
+}
+
+function messagePage({ nonce, title, message }) {
+  const body = `<div class="card"><h1>${escapeHtml(title)}</h1><p class="muted">${escapeHtml(message)}</p>
+  <p><a href="/s">Back</a></p></div>`;
+  return layout({ title, body, nonce });
+}
+
+// ---------------------------------------------------------------------------
+// HTTP helpers
+// ---------------------------------------------------------------------------
+
+function securityHeaders(nonce) {
+  return {
+    'Content-Security-Policy': `default-src 'none'; style-src 'nonce-${nonce}'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    // The URL carries phone digits: never leak it to other sites.
+    'Referrer-Policy': 'no-referrer',
+    'Cache-Control': 'no-store',
+  };
+}
+
+function send(req, res, status, body, headers = {}) {
+  const buf = Buffer.from(body, 'utf8');
+  res.writeHead(status, { 'Content-Length': buf.length, ...headers });
+  res.end(req.method === 'HEAD' ? undefined : buf);
+}
+
+function sendHtml(req, res, status, html, nonce, extra = {}) {
+  send(req, res, status, html, {
+    'Content-Type': 'text/html; charset=utf-8',
+    ...securityHeaders(nonce),
+    ...extra,
+  });
+}
+
+function sendJson(req, res, status, data) {
+  send(req, res, status, JSON.stringify(data), {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+  });
+}
+
+function log(level, msg, fields = {}) {
+  const line = JSON.stringify({ time: new Date().toISOString(), level, service: 'status-lookup', msg, ...fields });
+  (level === 'error' ? console.error : console.log)(line);
+}
+
+// ---------------------------------------------------------------------------
+// Routes
+// ---------------------------------------------------------------------------
+
+async function handleLookup(req, res, url, nonce) {
+  const rawOrder = (url.searchParams.get('o') ?? '').trim().toUpperCase();
+  const rawPhone = (url.searchParams.get('p') ?? '').trim();
+
+  // No query: show the empty form (e.g. someone typed the URL by hand).
+  if (!rawOrder && !rawPhone) {
+    return sendHtml(req, res, 200, formPage({ nonce }), nonce);
+  }
+
+  // Only real lookup attempts count against the limit.
+  const limit = rateLimit(clientIp(req));
+  if (!limit.allowed) {
+    const html = messagePage({ nonce, title: 'Too many attempts', message: `Please wait ${limit.retryAfterSec} seconds and try again.` });
+    return sendHtml(req, res, 429, html, nonce, { 'Retry-After': String(limit.retryAfterSec) });
+  }
+
+  if (!ORDER_NO_RE.test(rawOrder) || !PHONE_LAST4_RE.test(rawPhone)) {
+    const html = formPage({ nonce, orderNo: rawOrder, error: 'Enter an order number like SB-1042 and exactly 4 digits.' });
+    return sendHtml(req, res, 400, html, nonce);
+  }
+
+  const order = await findOrder(rawOrder, rawPhone);
+  if (!order) {
+    const html = formPage({ nonce, orderNo: rawOrder, error: 'No order found with that number and phone. Please check your slip.' });
+    return sendHtml(req, res, 404, html, nonce);
+  }
+
+  return sendHtml(req, res, 200, orderPage({ nonce, order }), nonce);
+}
+
+async function route(req, res, requestId) {
+  const url = new URL(req.url ?? '/', 'http://localhost');
+  const nonce = randomBytes(16).toString('base64');
+
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.setHeader('Allow', 'GET, HEAD');
+    return sendJson(req, res, 405, { error: { code: 'METHOD_NOT_ALLOWED', message: 'Only GET is supported', requestId } });
+  }
+
+  switch (url.pathname) {
+    case '/health':
+      return sendJson(req, res, 200, { status: 'ok', uptime: Math.round(process.uptime()) });
+    case '/':
+      res.setHeader('Location', '/s');
+      return send(req, res, 302, '');
+    case '/s':
+      return handleLookup(req, res, url, nonce);
+    default:
+      return sendHtml(req, res, 404, messagePage({ nonce, title: 'Page not found', message: 'Scan the QR code on your order slip again.' }), nonce);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Server
+// ---------------------------------------------------------------------------
+
+const server = http.createServer(async (req, res) => {
+  const requestId = randomBytes(4).toString('hex');
+  const started = Date.now();
+  res.setHeader('X-Request-Id', requestId);
+
+  res.on('finish', () => {
+    // Log the path only: the query string holds phone digits.
+    const path = (req.url ?? '').split('?')[0];
+    log('info', 'request', { requestId, method: req.method, path, status: res.statusCode, ms: Date.now() - started });
+  });
+
+  try {
+    await route(req, res, requestId);
+  } catch (err) {
+    log('error', 'unhandled error', { requestId, message: err?.message, stack: err?.stack });
+    if (res.headersSent) return res.destroy();
+    const nonce = randomBytes(16).toString('base64');
+    const html = messagePage({ nonce, title: 'Something went wrong', message: `Please try again in a moment. (ref ${requestId})` });
+    sendHtml(req, res, 500, html, nonce);
+  }
+});
+
+server.headersTimeout = 15_000;
+server.requestTimeout = 30_000;
+
+server.listen(PORT, () => {
+  log('info', `listening on :${PORT}`);
+});
+
+let shuttingDown = false;
+async function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  log('info', `${signal} received, shutting down`);
+  const force = setTimeout(() => process.exit(1), 10_000);
+  force.unref();
+  server.close(async () => {
+    await pool.end().catch(() => {});
+    process.exit(0);
+  });
+  server.closeIdleConnections?.();
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));

@@ -1,1 +1,49 @@
 # Docker Compose: web + status-lookup services, logs volume [A]
+#
+# Development setup. Both services read the single .env file at the repo root.
+# The database lives on Neon and photos on Cloudinary, so neither needs a volume.
+#
+#   docker compose up --build   first run, or after changing package.json
+#   docker compose up           daily start (code reloads on save)
+#   docker compose down         stop (keeps the logs volume)
+#   docker compose down -v      stop AND delete volumes
+
+name: silaibook
+
+services:
+  web:
+    build:
+      context: ./web
+      target: dev
+    ports:
+      - "3000:3000"
+    env_file: .env
+    command: npm run dev
+    volumes:
+      - ./web:/app            # bind mount: live code reload
+      - /app/node_modules     # keep the container's own packages
+      - /app/.next            # keep the container's build cache
+      - logs:/app/logs        # named volume: access and audit logs
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    restart: unless-stopped
+
+  status-lookup:
+    build: ./status-lookup
+    ports:
+      - "${STATUS_PORT:-4002}:${STATUS_PORT:-4002}"
+    env_file: .env
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:' + (process.env.STATUS_PORT || 4002) + '/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  logs:
