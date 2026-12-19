@@ -1,10 +1,18 @@
-// GET /api/reports/load [B]
+// GET /api/reports/load?from=&to= [B]
 //
-// Wave 0 placeholder: answers 501 Not Implemented until Maimoona builds it
-// with withHandler() (see the Developer Guide in the README).
+// Eid-rush load. Owner only.
+//   from, to   YYYY-MM-DD (optional; default today and the next 29 days, at most 92 days)
+//   200 { from, to, days: [{ date, capacity, booked, closed, closedReason }],
+//         totals: { booked, capacity, fullDays, nearlyFullDays, peak } }
+//   400 validation | 401 | 403
 
-import { notImplemented } from '@/server/http/handler';
+import { withHandler } from '@/server/http/handler';
+import { loadQuerySchema, queryObject } from '@/lib/validators/reports';
+import { getLoadReport } from '@/server/services/reports';
 
 export const runtime = 'nodejs';
 
-export const GET = notImplemented;
+export const GET = withHandler({ roles: ['owner'] }, async ({ req }) => {
+  const { from, to } = loadQuerySchema().parse(queryObject(req.nextUrl.searchParams));
+  return Response.json(await getLoadReport(from, to), { headers: { 'Cache-Control': 'no-store' } });
+});
