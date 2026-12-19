@@ -1,12 +1,149 @@
 // Customer detail: profiles, order history, balance [B]
 //
-// Wave 0 placeholder so the app builds. Maimoona replaces it with the real page.
+// Server Component: one call to getCustomerDetail() loads the customer, their
+// orders with paid and balance per order, the totals and their measurement
+// profiles. The edit form inside is a Client Component that saves through
+// PUT /api/customers/:id and then calls router.refresh() to re-run this page.
 
-export default function OwnerCustomersIdPage() {
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import Card from '@/components/ui/Card';
+import CustomerForm from '@/components/customers/CustomerForm';
+import { AppError } from '@/server/http/AppError';
+import { getCustomerDetail } from '@/server/services/customers';
+import { customerIdSchema } from '@/lib/validators/customer';
+import { formatDate, formatRs, statusLabel } from '@/lib/format';
+
+export const metadata: Metadata = { title: 'Customer' };
+
+async function loadCustomer(rawId: string) {
+  const id = customerIdSchema.safeParse(rawId);
+  if (!id.success) notFound();
+  try {
+    return await getCustomerDetail(id.data);
+  } catch (err) {
+    if (err instanceof AppError && err.status === 404) notFound();
+    throw err;
+  }
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div>
-      <h1 className="text-2xl font-semibold text-gray-900">Customer</h1>
-      <p className="mt-2 text-gray-600">Coming soon.</p>
+    <div className="rounded-xl border border-gray-200 bg-white p-4">
+      <p className="text-sm text-gray-600">{label}</p>
+      <p className="mt-1 text-2xl font-semibold tabular-nums text-gray-900">{value}</p>
+    </div>
+  );
+}
+
+export default async function OwnerCustomerDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const c = await loadCustomer(id);
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-6">
+      <Link href="/owner/customers" className="text-sm text-teal-700 hover:underline">
+        ← All customers
+      </Link>
+
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold text-gray-900">
+            {c.name}
+            {c.isWalkIn && (
+              <span className="ml-2 align-middle rounded-full bg-gray-100 px-2 py-0.5 text-xs font-normal text-gray-600">
+                Walk-in
+              </span>
+            )}
+          </h1>
+          <p className="text-sm text-gray-600">
+            {c.phone} · customer since {formatDate(c.createdAt.slice(0, 10))}
+            {!c.isActive && ' · account disabled'}
+          </p>
+        </div>
+        <Link
+          href={`/owner/orders/new?customer=${c.id}`}
+          className="inline-flex h-10 items-center rounded-lg bg-teal-700 px-4 text-sm font-medium text-white hover:bg-teal-800"
+        >
+          New order
+        </Link>
+      </header>
+
+      <section aria-label="Totals" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <Stat label="Orders" value={c.orderCount.toLocaleString('en-PK')} />
+        <Stat label="Total spent" value={formatRs(c.totalSpent)} />
+        <Stat label="Balance due" value={formatRs(c.balanceDue)} />
+      </section>
+
+      <Card title="Details">
+        <CustomerForm customer={c} />
+      </Card>
+
+      <Card title={`Order history (${c.orderCount})`}>
+        {c.orders.length === 0 ? (
+          <p className="text-sm text-gray-600">No orders yet.</p>
+        ) : (
+          <div className="-mx-5 overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-gray-200 text-xs uppercase tracking-wide text-gray-500">
+                <tr>
+                  <th scope="col" className="px-5 py-2 font-medium">Order</th>
+                  <th scope="col" className="px-5 py-2 font-medium">Booked</th>
+                  <th scope="col" className="px-5 py-2 font-medium">Due</th>
+                  <th scope="col" className="px-5 py-2 font-medium">Status</th>
+                  <th scope="col" className="px-5 py-2 text-right font-medium">Total</th>
+                  <th scope="col" className="px-5 py-2 text-right font-medium">Paid</th>
+                  <th scope="col" className="px-5 py-2 text-right font-medium">Balance</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {c.orders.map((o) => (
+                  <tr key={o.id} className="hover:bg-gray-50">
+                    <td className="px-5 py-3">
+                      <Link href={`/owner/orders/${o.id}`} className="font-medium text-teal-700 hover:underline">
+                        {o.orderNo}
+                      </Link>
+                      <span className="ml-1 text-xs text-gray-500">
+                        · {o.pieces} {o.pieces === 1 ? 'piece' : 'pieces'}
+                      </span>
+                    </td>
+                    <td className="px-5 py-3 text-gray-700">{formatDate(o.bookedOn)}</td>
+                    <td className="px-5 py-3 text-gray-700">{formatDate(o.dueDate)}</td>
+                    <td className="px-5 py-3 text-gray-700">{statusLabel(o.status)}</td>
+                    <td className="px-5 py-3 text-right tabular-nums text-gray-700">{formatRs(o.total)}</td>
+                    <td className="px-5 py-3 text-right tabular-nums text-gray-700">{formatRs(o.paid)}</td>
+                    <td className={`px-5 py-3 text-right tabular-nums ${o.balance > 0 ? 'font-medium text-gray-900' : 'text-gray-500'}`}>
+                      {o.balance > 0 ? formatRs(o.balance) : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {c.orderCount > c.orders.length && (
+          <p className="mt-3 text-xs text-gray-500">Showing the latest {c.orders.length} orders.</p>
+        )}
+      </Card>
+
+      <Card title={`Measurement profiles (${c.profiles.length})`}>
+        {c.profiles.length === 0 ? (
+          <p className="text-sm text-gray-600">No measurements saved yet.</p>
+        ) : (
+          <ul className="-my-2 divide-y divide-gray-100">
+            {c.profiles.map((p) => (
+              <li key={p.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                <span className="text-gray-900">
+                  {p.garmentName}
+                  {p.label !== 'Self' && <span className="text-gray-500"> · {p.label}</span>}
+                </span>
+                <span className="text-xs text-gray-500">taken {formatDate(p.takenAt.slice(0, 10))}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
     </div>
   );
 }
