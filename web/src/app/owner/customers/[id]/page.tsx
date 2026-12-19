@@ -4,14 +4,20 @@
 // orders with paid and balance per order, the totals and their measurement
 // profiles. The edit form inside is a Client Component that saves through
 // PUT /api/customers/:id and then calls router.refresh() to re-run this page.
+// The measurement section loads the full profiles (values and history) and the
+// active garment types, and saves through /api/customers/:id/profiles and
+// PUT /api/profiles/:id.
 
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import Card from '@/components/ui/Card';
 import CustomerForm from '@/components/customers/CustomerForm';
+import MeasurementProfiles from '@/components/measurements/MeasurementProfiles';
 import { AppError } from '@/server/http/AppError';
 import { getCustomerDetail } from '@/server/services/customers';
+import { listProfiles } from '@/server/services/profiles';
+import { listGarmentTypes } from '@/server/services/shop';
 import { customerIdSchema } from '@/lib/validators/customer';
 import { formatDate, formatRs, statusLabel } from '@/lib/format';
 
@@ -40,6 +46,10 @@ function Stat({ label, value }: { label: string; value: string }) {
 export default async function OwnerCustomerDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const c = await loadCustomer(id);
+  const [profiles, garmentTypes] = await Promise.all([
+    listProfiles(c.id),
+    listGarmentTypes({ forOwner: false }),
+  ]);
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -128,21 +138,11 @@ export default async function OwnerCustomerDetailPage({ params }: { params: Prom
       </Card>
 
       <Card title={`Measurement profiles (${c.profiles.length})`}>
-        {c.profiles.length === 0 ? (
-          <p className="text-sm text-gray-600">No measurements saved yet.</p>
-        ) : (
-          <ul className="-my-2 divide-y divide-gray-100">
-            {c.profiles.map((p) => (
-              <li key={p.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-                <span className="text-gray-900">
-                  {p.garmentName}
-                  {p.label !== 'Self' && <span className="text-gray-500"> · {p.label}</span>}
-                </span>
-                <span className="text-xs text-gray-500">taken {formatDate(p.takenAt.slice(0, 10))}</span>
-              </li>
-            ))}
-          </ul>
-        )}
+        <MeasurementProfiles
+          customerId={c.id}
+          profiles={profiles}
+          garmentTypes={garmentTypes.map(({ code, name, fieldDefinitions }) => ({ code, name, fieldDefinitions }))}
+        />
       </Card>
     </div>
   );
