@@ -70,8 +70,13 @@ function likePattern(text: string): string {
   return `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 }
 
-/** "+92 300-123" -> "0300123", so a phone typed any way still matches 03XXXXXXXXX. */
+/**
+ * "+92 300-123" -> "0300123", so a phone typed any way still matches 03XXXXXXXXX.
+ * Only a query that looks like a phone (digits, spaces, + - and brackets) is
+ * matched against phones; "Ahmed 1" is a name search, not "every phone with a 1".
+ */
 function phoneDigits(q: string): string {
+  if (!/^[\d\s+()-]+$/.test(q)) return '';
   const digits = q.replace(/\D/g, '');
   return digits.startsWith('92') ? `0${digits.slice(2)}` : digits;
 }
