@@ -200,3 +200,61 @@ export interface BookedOrder extends OrderSummary {
   items: OrderItemSummary[];
   advance: { amount: number; method: PaymentMethod } | null;
 }
+
+// ---------------------------------------------------------------------------
+// Payments: POST / GET /api/orders/:id/payments
+// ---------------------------------------------------------------------------
+
+export const PAYMENT_KINDS = ['advance', 'balance', 'other'] as const;
+export type PaymentKind = (typeof PAYMENT_KINDS)[number];
+
+export const PAYMENT_KIND_LABELS: Record<PaymentKind, string> = {
+  advance: 'Advance',
+  balance: 'Balance',
+  other: 'Other',
+};
+
+export const orderIdSchema = z.coerce
+  .number({ error: 'Order id must be a number' })
+  .int('Order id must be a whole number')
+  .positive('Order id must be a whole number');
+
+/**
+ * One payment against an order. The amount must be at least Rs 1 and may not
+ * be more than the balance due (the server checks that against the database).
+ */
+export const recordPaymentSchema = z.object({
+  amount: money('Amount').min(1, 'Amount must be at least Rs 1'),
+  method: z.enum(PAYMENT_METHODS, { error: 'Pick how the customer paid' }).default('cash'),
+  kind: z.enum(PAYMENT_KINDS, { error: 'Pick advance, balance or other' }).default('balance'),
+  note: optionalText(200, 'Note'),
+});
+export type RecordPaymentInput = z.input<typeof recordPaymentSchema>;
+export type RecordPaymentData = z.output<typeof recordPaymentSchema>;
+
+export interface Payment {
+  id: number;
+  orderId: number;
+  amount: number;
+  method: PaymentMethod;
+  kind: PaymentKind;
+  note: string | null;
+  /** Name of the owner who took the money, or null if that user was removed. */
+  receivedBy: string | null;
+  createdAt: string;
+}
+
+/** Money position of one order. balance is 0 for a cancelled order. */
+export interface PaymentSummary {
+  orderId: number;
+  orderNo: string;
+  status: string;
+  total: number;
+  paid: number;
+  balance: number;
+}
+
+export interface OrderPayments {
+  payments: Payment[];
+  summary: PaymentSummary;
+}
