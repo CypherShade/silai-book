@@ -6,16 +6,16 @@
 //   <PhotoUploader orderId={12} itemId={30} pieceName="Kurta" photos={photos} orderStatus={order.status} />
 //
 // The file is checked here first (same Zod schema as the server), so a wrong
-// file is refused before it is sent. After a change, router.refresh() re-runs
+// file is refused before it is sent. After a change, refresh() re-runs
 // the Server Component page, which passes the new photos in.
 
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useRef, useState, type ChangeEvent } from 'react';
 import Button from '@/components/ui/Button';
 import PhotoThumb from '@/components/files/PhotoThumb';
 import { api, errorMessage } from '@/lib/apiClient';
+import { useRefresh } from '@/lib/useRefresh';
 import { MAX_PHOTOS_PER_ITEM, PHOTO_TYPES, photoFileSchema } from '@/lib/validators/photo';
 import type { ItemPhoto } from '@/lib/validators/karigar';
 
@@ -28,9 +28,10 @@ export interface PhotoUploaderProps {
 }
 
 export default function PhotoUploader({ orderId, itemId, pieceName, photos, orderStatus }: PhotoUploaderProps) {
-  const router = useRouter();
+  const { refresh, refreshing } = useRefresh();
   const input = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
+  const busy = sending || refreshing;
   const [error, setError] = useState<string | null>(null);
 
   const closed = orderStatus === 'delivered' || orderStatus === 'cancelled';
@@ -39,15 +40,15 @@ export default function PhotoUploader({ orderId, itemId, pieceName, photos, orde
 
   /** Runs one request, showing its error, then reloads the page's data. */
   async function run(request: () => Promise<unknown>) {
-    setBusy(true);
+    setSending(true);
     setError(null);
     try {
       await request();
-      router.refresh();
+      refresh();
     } catch (err) {
       setError(errorMessage(err));
     } finally {
-      setBusy(false);
+      setSending(false);
     }
   }
 

@@ -5,28 +5,29 @@
 
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import Button from '@/components/ui/Button';
 import { api, errorMessage } from '@/lib/apiClient';
 import { moveLabel } from '@/lib/moveLabel';
+import { useRefresh } from '@/lib/useRefresh';
 import { nextItemStatuses } from '@/server/workflow/stateMachine';
 
 export default function PieceActions({ orderId, itemId, status }: { orderId: number; itemId: number; status: string }) {
-  const router = useRouter();
-  const [saving, setSaving] = useState(false);
+  const { refresh, refreshing } = useRefresh();
+  const [sending, setSending] = useState(false);
+  const saving = sending || refreshing;
   const [error, setError] = useState<string | null>(null);
 
   async function move(to: string) {
-    setSaving(true);
+    setSending(true);
     setError(null);
     try {
       await api.patch(`/orders/${orderId}/items/${itemId}/status`, { status: to });
     } catch (err) {
       setError(errorMessage(err));
     } finally {
-      setSaving(false);
-      router.refresh(); // also after an error: the owner may have changed the piece meanwhile
+      setSending(false);
+      refresh(); // also after an error: the owner may have changed the piece meanwhile
     }
   }
 
