@@ -18,6 +18,7 @@ import { useForm, useWatch, type FieldPath, type Resolver } from 'react-hook-for
 import { zodResolver } from '@hookform/resolvers/zod';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
+import MeasurementField from '@/components/measurements/MeasurementField';
 import { api, ApiError, errorMessage } from '@/lib/apiClient';
 import {
   profileSchemaFor,
@@ -190,13 +191,10 @@ export default function MeasurementForm({ customerId, garmentTypes, mode, onDone
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" data-garment={garmentCode}>
             {fields.map((f) => (
-              <Input
+              <MeasurementField
                 // Keyed by field key: switching garments keeps shared fields (chest, waist).
                 key={f.key}
-                label={`${f.label} (${f.unit})`}
-                inputMode="decimal"
-                autoComplete="off"
-                placeholder="0"
+                field={f}
                 error={errors.measurements?.[f.key]?.message}
                 {...register(`measurements.${f.key}`)}
               />
