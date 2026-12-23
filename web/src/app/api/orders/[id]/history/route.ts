@@ -1,10 +1,16 @@
 // GET /api/orders/:id/history [C]
 //
-// Wave 0 placeholder: answers 501 Not Implemented until Tehreem builds it
-// with withHandler() (see the Developer Guide in the README).
+// Owner: any order. Customer: their own, without staff names and notes. Karigar: 403.
+//   200 { history: HistoryEntry[] }   oldest first; itemId is null for changes to the whole order
+//   400 bad id | 403 not their order | 404 ORDER_NOT_FOUND
 
-import { notImplemented } from '@/server/http/handler';
+import { withHandler } from '@/server/http/handler';
+import { orderIdSchema } from '@/lib/validators/order';
+import { getOrderHistory } from '@/server/services/workflow';
 
 export const runtime = 'nodejs';
 
-export const GET = notImplemented;
+export const GET = withHandler({ roles: ['owner', 'customer'] }, async ({ params, user }) => {
+  const history = await getOrderHistory(orderIdSchema.parse(params.id), user);
+  return Response.json({ history });
+});
