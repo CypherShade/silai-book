@@ -1,12 +1,23 @@
 // Kanban board [C]
 //
-// Wave 0 placeholder so the app builds. Tehreem replaces it with the real page.
+// Server Component that loads the karigars for the dropdowns. The board itself
+// is a Client Component: it filters, moves and assigns without reloading the
+// page, so its orders live in the Redux store.
 
-export default function OwnerBoardPage() {
+import type { Metadata } from 'next';
+import OrdersBoard from '@/components/board/OrdersBoard';
+import { shopToday } from '@/lib/validators/reports';
+import { listKarigars } from '@/server/services/karigars';
+
+export const metadata: Metadata = { title: 'Board' };
+
+export default async function OwnerBoardPage() {
+  const karigars = (await listKarigars()).filter((k) => k.isActive).map(({ id, name }) => ({ id, name }));
+
   return (
-    <div>
+    <div className="space-y-6">
       <h1 className="text-2xl font-semibold text-gray-900">Board</h1>
-      <p className="mt-2 text-gray-600">Coming soon.</p>
+      <OrdersBoard karigars={karigars} today={shopToday()} />
     </div>
   );
 }
