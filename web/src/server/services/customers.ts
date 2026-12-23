@@ -65,8 +65,8 @@ const ORDER_BALANCE = `(CASE WHEN o.status = 'cancelled' THEN 0
 // Search
 // ---------------------------------------------------------------------------
 
-/** Escapes % _ and \ so they are matched literally inside LIKE. */
-function likePattern(text: string): string {
+/** Escapes % _ and \ so they are matched literally inside LIKE. Also used by the order search. */
+export function likePattern(text: string): string {
   return `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 }
 
@@ -75,7 +75,7 @@ function likePattern(text: string): string {
  * Only a query that looks like a phone (digits, spaces, + - and brackets) is
  * matched against phones; "Ahmed 1" is a name search, not "every phone with a 1".
  */
-function phoneDigits(q: string): string {
+export function phoneDigits(q: string): string {
   if (!/^[\d\s+()-]+$/.test(q)) return '';
   const digits = q.replace(/\D/g, '');
   return digits.startsWith('92') ? `0${digits.slice(2)}` : digits;

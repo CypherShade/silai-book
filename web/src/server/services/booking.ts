@@ -1,8 +1,9 @@
 // booking service [B]
 //
 // Order booking: the capacity-checked booking transaction, Idempotency-Key
-// replays, order numbers, the advance payment, the capacity calendar and the
-// order list. Used by the /api/orders and /api/capacity Route Handlers and,
+// replays, order numbers, the advance payment, the capacity calendar, the
+// order list and one order. Used by the /api/orders, /api/orders/:id and
+// /api/capacity Route Handlers and,
 // directly, by the New Order page (Server Component).
 //
 // The booking transaction (the main ACID demo, see the README):
@@ -27,14 +28,18 @@ import 'server-only';
 import type { PoolClient } from 'pg';
 import { db, SQL_TODAY, withTransaction, type Queryable } from '@/server/db';
 import { AppError } from '@/server/http/AppError';
+import { likePattern, phoneDigits } from '@/server/services/customers';
 import {
   orderTotal,
   type BookedOrder,
   type CapacityRange,
   type CreateOrderData,
   type DayCapacity,
+  type KarigarOrder,
   type OrderItemSummary,
+  type OrderListItem,
   type OrderListQuery,
+  type OrderPiece,
   type OrderSummary,
   type PaymentMethod,
   MAX_DAYS_AHEAD,
@@ -424,6 +429,27 @@ function toSummary(r: SummaryRow): OrderSummary {
   };
 }
 
+interface PieceRow {
+  id: number;
+  garment_code: string;
+  garment_name: string;
+  status: string;
+  design_notes: string | null;
+  karigar_id: number | null;
+  karigar_name: string | null;
+}
+
+function toPiece(r: PieceRow): OrderPiece {
+  return {
+    id: r.id,
+    garmentCode: r.garment_code,
+    garmentName: r.garment_name,
+    status: r.status,
+    fabricNote: r.design_notes,
+    karigar: r.karigar_id === null ? null : { id: r.karigar_id, name: r.karigar_name ?? '' },
+  };
+}
+
 async function findByIdempotencyKey(key: string): Promise<BookedOrder | null> {
   const { rows } = await db.query<{ id: number }>('SELECT id FROM orders WHERE idempotency_key = $1', [key]);
   return rows[0] ? getBookedOrder(rows[0].id) : null;
@@ -433,22 +459,20 @@ async function findByIdempotencyKey(key: string): Promise<BookedOrder | null> {
 export async function getBookedOrder(id: number): Promise<BookedOrder> {
   const [{ rows: orders }, { rows: items }, { rows: advances }] = await Promise.all([
     db.query<SummaryRow>(`${SUMMARY_SELECT} WHERE o.id = $1`, [id]),
-    db.query<{
-      id: number;
-      garment_code: string;
-      garment_name: string;
-      profile_id: number | null;
-      profile_label: string | null;
-      measurements: Record<string, number>;
-      price: number;
-      design_notes: string | null;
-      status: string;
-    }>(
+    db.query<
+      PieceRow & {
+        profile_id: number | null;
+        profile_label: string | null;
+        measurements: Record<string, number>;
+        price: number;
+      }
+    >(
       `SELECT oi.id, oi.garment_code, g.name AS garment_name, oi.profile_id, mp.label AS profile_label,
-              oi.measurements, oi.price, oi.design_notes, oi.status
+              oi.measurements, oi.price, oi.design_notes, oi.status, oi.karigar_id, k.name AS karigar_name
          FROM order_items oi
          JOIN garment_types g ON g.code = oi.garment_code
          LEFT JOIN measurement_profiles mp ON mp.id = oi.profile_id
+         LEFT JOIN users k ON k.id = oi.karigar_id
         WHERE oi.order_id = $1
         ORDER BY oi.id`,
       [id],
@@ -463,15 +487,11 @@ export async function getBookedOrder(id: number): Promise<BookedOrder> {
     ...toSummary(orders[0]),
     items: items.map(
       (r): OrderItemSummary => ({
-        id: r.id,
-        garmentCode: r.garment_code,
-        garmentName: r.garment_name,
+        ...toPiece(r),
         profileId: r.profile_id,
         profileLabel: r.profile_label,
         measurements: r.measurements,
         price: r.price,
-        fabricNote: r.design_notes,
-        status: r.status,
       }),
     ),
     advance: advances[0] ? { amount: advances[0].amount, method: advances[0].method } : null,
@@ -479,21 +499,94 @@ export async function getBookedOrder(id: number): Promise<BookedOrder> {
 }
 
 /**
- * GET /api/orders. The owner sees every order and can filter by status, due
- * date and karigar; a customer only ever sees their own (filters still apply).
- * Soonest due first, at most 100.
+ * GET /api/orders/:id. The owner sees any order and a customer their own. A
+ * karigar must have a piece in it, and gets only their pieces, without money
+ * or the customer's phone. 403 otherwise, 404 if the order doesn't exist.
  */
-export async function listOrders(filters: OrderListQuery, user: SessionUser): Promise<OrderSummary[]> {
+export async function getOrder(id: number, user: SessionUser): Promise<BookedOrder | KarigarOrder> {
+  const order = await getBookedOrder(id);
+  if (user.role === 'owner') return order;
+  if (user.role === 'customer') {
+    if (order.customer.id !== user.id) throw AppError.forbidden();
+    return order;
+  }
+  const own = order.items.filter((i) => i.karigar?.id === user.id);
+  if (own.length === 0) throw AppError.forbidden();
+  return {
+    id: order.id,
+    orderNo: order.orderNo,
+    customer: { name: order.customer.name },
+    bookedOn: order.bookedOn,
+    dueDate: order.dueDate,
+    status: order.status,
+    notes: order.notes,
+    // Listed field by field, so a money field added later can't slip through.
+    items: own.map((i) => ({
+      id: i.id,
+      garmentCode: i.garmentCode,
+      garmentName: i.garmentName,
+      status: i.status,
+      fabricNote: i.fabricNote,
+      karigar: i.karigar,
+      profileId: i.profileId,
+      profileLabel: i.profileLabel,
+      measurements: i.measurements,
+    })),
+  };
+}
+
+/** "sb1008" and "SB 1008" -> "SB-1008", the way order numbers are stored. */
+function orderNoQuery(q: string): string {
+  return q.replace(/^sb[\s-]*(?=\d)/i, 'SB-');
+}
+
+/**
+ * GET /api/orders. The owner sees every order and can filter by status, due
+ * date and karigar, and search by part of an order number or phone; a customer
+ * only ever sees their own (filters still apply). Each order carries its
+ * pieces. Soonest due first, at most 100.
+ */
+export async function listOrders(filters: OrderListQuery, user: SessionUser): Promise<OrderListItem[]> {
   const customerId = user.role === 'customer' ? user.id : null;
+  const digits = phoneDigits(filters.search);
   const { rows } = await db.query<SummaryRow>(
     `${SUMMARY_SELECT}
       WHERE ($1::int IS NULL OR o.customer_id = $1)
         AND ($2 = '' OR o.status = $2)
         AND ($3 = '' OR o.due_date = $3::date)
         AND ($4::int IS NULL OR EXISTS (SELECT 1 FROM order_items k WHERE k.order_id = o.id AND k.karigar_id = $4))
+        AND ($5 = '' OR o.order_no ILIKE $6 OR ($7 <> '' AND u.phone LIKE $8))
       ORDER BY o.due_date, o.id
       LIMIT ${LIST_LIMIT}`,
-    [customerId, filters.status, filters.due, filters.karigar === '' ? null : filters.karigar],
+    [
+      customerId,
+      filters.status,
+      filters.due,
+      filters.karigar === '' ? null : filters.karigar,
+      filters.search,
+      likePattern(orderNoQuery(filters.search)),
+      digits,
+      likePattern(digits),
+    ],
   );
-  return rows.map(toSummary);
+  if (rows.length === 0) return [];
+
+  // One query for the pieces of every order on the list, not one per order.
+  const { rows: pieces } = await db.query<PieceRow & { order_id: number }>(
+    `SELECT oi.order_id, oi.id, oi.garment_code, g.name AS garment_name, oi.status, oi.design_notes,
+            oi.karigar_id, k.name AS karigar_name
+       FROM order_items oi
+       JOIN garment_types g ON g.code = oi.garment_code
+       LEFT JOIN users k ON k.id = oi.karigar_id
+      WHERE oi.order_id = ANY($1::int[])
+      ORDER BY oi.id`,
+    [rows.map((r) => r.id)],
+  );
+  const byOrder = new Map<number, OrderPiece[]>();
+  for (const p of pieces) {
+    const list = byOrder.get(p.order_id);
+    if (list) list.push(toPiece(p));
+    else byOrder.set(p.order_id, [toPiece(p)]);
+  }
+  return rows.map((r) => ({ ...toSummary(r), items: byOrder.get(r.id) ?? [] }));
 }

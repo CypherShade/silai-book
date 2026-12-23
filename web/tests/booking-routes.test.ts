@@ -1,4 +1,4 @@
-// Booking Route Handlers [B]: POST/GET /api/orders, GET /api/capacity
+// Booking Route Handlers [B]: POST/GET /api/orders, GET /api/orders/:id, GET /api/capacity
 //
 // Calls the exported handlers directly, like customers-routes.test.ts. The
 // booking service is mocked, so these tests check roles, the Idempotency-Key
@@ -24,10 +24,12 @@ vi.mock('@/server/logger', () => ({
 vi.mock('@/server/services/booking', () => ({
   createOrder: vi.fn(),
   listOrders: vi.fn(),
+  getOrder: vi.fn(),
   getCapacity: vi.fn(),
 }));
 
 import { GET as listRoute, POST as createRoute } from '@/app/api/orders/route';
+import { GET as getRoute } from '@/app/api/orders/[id]/route';
 import { GET as capacityRoute } from '@/app/api/capacity/route';
 import * as service from '@/server/services/booking';
 import { AppError } from '@/server/http/AppError';
@@ -159,16 +161,16 @@ describe('GET /api/orders', () => {
     expect((await listRoute(jsonRequest('GET', '/api/orders'), routeContext())).status).toBe(403);
   });
 
-  it('owner filters by status, due date and karigar', async () => {
+  it('owner filters by status, due date and karigar, and searches', async () => {
     await logInAs(owner);
     vi.mocked(service.listOrders).mockResolvedValue([order]);
 
-    const res = await listRoute(jsonRequest('GET', '/api/orders?status=booked&due=2026-12-24&karigar=5'), routeContext());
+    const res = await listRoute(jsonRequest('GET', '/api/orders?status=booked&due=2026-12-24&karigar=5&search=%20SB-1042%20'), routeContext());
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ orders: [order] });
     expect(service.listOrders).toHaveBeenCalledWith(
-      { status: 'booked', due: '2026-12-24', karigar: 5 },
+      { status: 'booked', due: '2026-12-24', karigar: 5, search: 'SB-1042' },
       expect.objectContaining({ role: 'owner' }),
     );
   });
@@ -177,9 +179,43 @@ describe('GET /api/orders', () => {
     await logInAs(customerUser);
     vi.mocked(service.listOrders).mockResolvedValue([]);
     await listRoute(jsonRequest('GET', '/api/orders'), routeContext());
-    expect(service.listOrders).toHaveBeenCalledWith({ status: '', due: '', karigar: '' }, expect.objectContaining({ id: 3, role: 'customer' }));
+    expect(service.listOrders).toHaveBeenCalledWith({ status: '', due: '', karigar: '', search: '' }, expect.objectContaining({ id: 3, role: 'customer' }));
 
-    expect((await listRoute(jsonRequest('GET', '/api/orders?status=lost'), routeContext())).status).toBe(400);
+    for (const qs of ['status=lost', `search=${'1'.repeat(51)}`]) {
+      expect((await listRoute(jsonRequest('GET', `/api/orders?${qs}`), routeContext())).status).toBe(400);
+    }
+  });
+});
+
+describe('GET /api/orders/:id', () => {
+  const get = (id: string) => getRoute(jsonRequest('GET', `/api/orders/${id}`), routeContext({ id }));
+
+  it('401 without a session; 400 for a bad id', async () => {
+    expect((await get('55')).status).toBe(401);
+    await logInAs(owner);
+    for (const id of ['abc', '0', '-1', '1.5']) expect((await get(id)).status).toBe(400);
+    expect(service.getOrder).not.toHaveBeenCalled();
+  });
+
+  it('200 { order } for every role, with the session passed on for the ownership check', async () => {
+    vi.mocked(service.getOrder).mockResolvedValue(order);
+    for (const user of [owner, customerUser, karigar]) {
+      await logInAs(user);
+      const res = await get('55');
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ order });
+      expect(service.getOrder).toHaveBeenLastCalledWith(55, expect.objectContaining({ id: user.id, role: user.role }));
+    }
+  });
+
+  it('passes 403 and 404 from the service through', async () => {
+    await logInAs(customerUser);
+    vi.mocked(service.getOrder).mockRejectedValueOnce(AppError.forbidden());
+    expect((await get('55')).status).toBe(403);
+    vi.mocked(service.getOrder).mockRejectedValueOnce(AppError.notFound('Order not found', 'ORDER_NOT_FOUND'));
+    const res = await get('99');
+    expect(res.status).toBe(404);
+    expect((await res.json()).error.code).toBe('ORDER_NOT_FOUND');
   });
 });
 
