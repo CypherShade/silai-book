@@ -25,6 +25,7 @@ import Input from '@/components/ui/Input';
 import CapacityCalendar from '@/components/booking/CapacityCalendar';
 import { api, ApiError, errorMessage } from '@/lib/apiClient';
 import { formatDate, formatRs } from '@/lib/format';
+import { useDebounce } from '@/lib/useDebounce';
 import {
   createOrderSchema,
   orderTotal,
@@ -433,30 +434,25 @@ function CustomerPicker({ onPick }: { onPick: (c: Customer) => void }) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<CustomerListItem[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const search = useDebounce(query.trim(), 300);
 
   useEffect(() => {
-    const q = query.trim();
-    if (q.length < 2) {
+    if (search.length < 2) {
       setResults([]);
       return;
     }
     const controller = new AbortController();
-    const timer = setTimeout(() => {
-      api
-        .get<{ customers: CustomerListItem[] }>(`/customers?search=${encodeURIComponent(q)}`, { signal: controller.signal })
-        .then((r) => {
-          setResults(r.customers);
-          setError(null);
-        })
-        .catch((err: unknown) => {
-          if ((err as Error).name !== 'AbortError') setError(errorMessage(err));
-        });
-    }, 300);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [query]);
+    api
+      .get<{ customers: CustomerListItem[] }>(`/customers?search=${encodeURIComponent(search)}`, { signal: controller.signal })
+      .then((r) => {
+        setResults(r.customers);
+        setError(null);
+      })
+      .catch((err: unknown) => {
+        if ((err as Error).name !== 'AbortError') setError(errorMessage(err));
+      });
+    return () => controller.abort();
+  }, [search]);
 
   return (
     <div className="space-y-2">
