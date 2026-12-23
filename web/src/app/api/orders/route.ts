@@ -9,9 +9,12 @@
 //       400 validation or missing/bad Idempotency-Key | 404 customer
 //       409 DAY_FULL (details: date, capacity, booked, remaining, requested) | DAY_CLOSED
 //       422 IDEMPOTENCY_KEY_REUSED (key already used for a different order) | GARMENT_INACTIVE | CUSTOMER_INACTIVE
-// GET   ?status=booked&due=2026-12-24&karigar=5 (all optional)
+// GET   ?status=booked&due=2026-12-24&karigar=5&search=1008 (all optional)
+//       search: part of an order number (SB-1008, sb1008, 1008) or of the customer's phone
 //       Owner: every order. Customer: only their own. Karigar: 403 (they use /api/karigars/me/items).
-//       200 { orders: OrderSummary[] }  soonest due first, max 100
+//       200 { orders: OrderListItem[] }  soonest due first, max 100
+//           pieces = how many, items = the pieces: { id, garmentCode, garmentName, status, fabricNote, karigar }
+//       400 bad filter
 
 import { withHandler } from '@/server/http/handler';
 import { AppError } from '@/server/http/AppError';
@@ -57,6 +60,7 @@ export const GET = withHandler({ roles: ['owner', 'customer'] }, async ({ req, u
     status: sp.get('status') ?? '',
     due: sp.get('due') ?? '',
     karigar: sp.get('karigar') ?? '',
+    search: sp.get('search') ?? '',
   });
   const orders = await listOrders(filters, user);
   return Response.json({ orders });

@@ -97,7 +97,7 @@ export const idempotencyKeySchema = z
   .regex(/^[A-Za-z0-9._:-]+$/, 'Idempotency-Key may only use letters, digits and . _ : -');
 
 // ---------------------------------------------------------------------------
-// GET /api/capacity?from=&to= and GET /api/orders?status=&due=&karigar=
+// GET /api/capacity?from=&to= and GET /api/orders?status=&due=&karigar=&search=
 // ---------------------------------------------------------------------------
 
 /** Days between two YYYY-MM-DD dates (to - from). */
@@ -144,6 +144,8 @@ export const orderListQuerySchema = z.object({
   status: z.union([z.literal(''), z.enum(ORDER_STATUSES, { error: 'Unknown status' })]).default(''),
   due: z.union([z.literal(''), isoDateSchema]).default(''),
   karigar: z.union([z.literal(''), z.coerce.number().int().positive('Karigar id must be a whole number')]).default(''),
+  /** Part of an order number ("SB-1008", "1008") or of the customer's phone. */
+  search: z.string().trim().max(50, 'Search is too long').default(''),
 });
 export type OrderListQuery = z.output<typeof orderListQuerySchema>;
 
@@ -169,16 +171,23 @@ export interface CapacityRange {
   days: DayCapacity[];
 }
 
-export interface OrderItemSummary {
+/** One piece as the order list (board cards) shows it. */
+export interface OrderPiece {
   id: number;
   garmentCode: string;
   garmentName: string;
+  status: string;
+  fabricNote: string | null;
+  /** Who stitches it, or null while nobody is assigned. */
+  karigar: { id: number; name: string } | null;
+}
+
+/** One piece with everything the order detail page needs. */
+export interface OrderItemSummary extends OrderPiece {
   profileId: number | null;
   profileLabel: string | null;
   measurements: Record<string, number>;
   price: number;
-  fabricNote: string | null;
-  status: string;
 }
 
 export interface OrderSummary {
@@ -196,9 +205,29 @@ export interface OrderSummary {
   createdAt: string;
 }
 
+/** GET /api/orders: `pieces` is the count, `items` the pieces themselves. */
+export interface OrderListItem extends OrderSummary {
+  items: OrderPiece[];
+}
+
 export interface BookedOrder extends OrderSummary {
   items: OrderItemSummary[];
   advance: { amount: number; method: PaymentMethod } | null;
+}
+
+/**
+ * GET /api/orders/:id for a karigar: only the pieces assigned to them, and no
+ * prices, payments or customer phone (karigars get 403 on the payments route too).
+ */
+export interface KarigarOrder {
+  id: number;
+  orderNo: string;
+  customer: { name: string };
+  bookedOn: string;
+  dueDate: string;
+  status: string;
+  notes: string | null;
+  items: Omit<OrderItemSummary, 'price'>[];
 }
 
 // ---------------------------------------------------------------------------

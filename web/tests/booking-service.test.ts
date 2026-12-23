@@ -3,7 +3,7 @@
 // The database is replaced with a fake that answers each query by what it
 // asks for, so these tests walk the booking transaction step by step:
 // capacity lock and check (409), order + items + history + advance inserts,
-// Idempotency-Key replays, and releaseCapacity(). They also check that user
+// Idempotency-Key replays, releaseCapacity(), the order list and one order. They also check that user
 // input only ever travels as $1, $2 parameters.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -24,6 +24,7 @@ const state = vi.hoisted(() => ({
   /** When set, successive idempotency lookups answer these ids in turn. */
   lookups: [] as (number | null)[],
   insertError: null as unknown,
+  orderMissing: false,
   inTransaction: false,
 }));
 
@@ -57,8 +58,10 @@ function answer(sql: string, params: unknown[] = []) {
     state.day.booked_pieces = Math.max(0, state.day.booked_pieces - (params[1] as number));
     return rows([{ booked_pieces: state.day.booked_pieces }]);
   }
-  if (sql.includes('FROM orders o') && sql.includes('WHERE o.id = $1')) return rows([summaryRow(params[0] as number)]);
-  if (sql.includes('FROM order_items oi')) return rows([itemRow]);
+  if (sql.includes('FROM orders o') && sql.includes('WHERE o.id = $1')) return rows(state.orderMissing ? [] : [summaryRow(params[0] as number)]);
+  if (sql.includes('FROM orders o') && sql.includes('LIMIT')) return rows([summaryRow(55), summaryRow(56)]);
+  if (sql.includes('oi.order_id = ANY')) return rows([{ ...itemRow, order_id: 55 }, { ...pantRow, order_id: 55 }]);
+  if (sql.includes('FROM order_items oi')) return rows([itemRow, pantRow]);
   if (sql.includes("kind = 'advance'")) return rows([{ amount: 1000, method: 'cash' }]);
   if (sql.includes('generate_series')) {
     return rows([
@@ -95,7 +98,10 @@ const itemRow = {
   price: 2500,
   design_notes: 'Own cloth',
   status: 'booked',
+  karigar_id: 2 as number | null,
+  karigar_name: 'b-Karigar' as string | null,
 };
+const pantRow = { ...itemRow, id: 2, garment_code: 'pant', garment_name: 'Pant', price: 2000, karigar_id: null, karigar_name: null };
 
 vi.mock('@/server/db', () => ({
   SQL_TODAY: `(now() AT TIME ZONE 'Asia/Karachi')::date`,
@@ -114,7 +120,7 @@ vi.mock('@/server/db', () => ({
   },
 }));
 
-import { createOrder, getCapacity, releaseCapacity } from '@/server/services/booking';
+import { createOrder, getCapacity, getOrder, listOrders, releaseCapacity } from '@/server/services/booking';
 import { AppError } from '@/server/http/AppError';
 import type { CreateOrderData } from '@/lib/validators/order';
 import type { SessionUser } from '@/lib/validators/auth';
@@ -156,6 +162,7 @@ beforeEach(() => {
   state.existingOrderId = null;
   state.lookups = [];
   state.insertError = null;
+  state.orderMissing = false;
 });
 
 describe('createOrder: the booking transaction', () => {
@@ -330,5 +337,63 @@ describe('getCapacity', () => {
       ['2026-12-18', 0, false, true],
     ]);
     expect(find('generate_series')!.params).toEqual(['2026-12-18', '2026-12-25']);
+  });
+});
+
+describe('listOrders', () => {
+  const none = { status: '', due: '', karigar: '', search: '' } as const;
+
+  it('gives every order its pieces, loaded in one query', async () => {
+    const orders = await listOrders(none, owner);
+    expect(orders.map((o) => o.id)).toEqual([55, 56]);
+    expect(orders[0]!.items).toEqual([
+      { id: 1, garmentCode: 'kurta', garmentName: 'Kurta', status: 'booked', fabricNote: 'Own cloth', karigar: { id: 2, name: 'b-Karigar' } },
+      { id: 2, garmentCode: 'pant', garmentName: 'Pant', status: 'booked', fabricNote: 'Own cloth', karigar: null },
+    ]);
+    expect(orders[1]!.items).toEqual([]);
+    expect(state.calls).toHaveLength(2);
+    expect(find('oi.order_id = ANY')!.params).toEqual([[55, 56]]);
+  });
+
+  it.each([
+    ['sb1008', '%SB-1008%', '', '%%'],
+    ['SB-1008', '%SB-1008%', '', '%%'],
+    ['1008', '%1008%', '1008', '%1008%'],
+    ['+92 300-999', '%+92 300-999%', '0300999', '%0300999%'],
+    ['50%_', '%50\\%\\_%', '', '%%'],
+  ])('search %s looks in order numbers and phones, as parameters', async (search, orderNo, digits, phone) => {
+    await listOrders({ ...none, search }, owner);
+    expect(find('LIMIT')!.params.slice(4)).toEqual([search, orderNo, digits, phone]);
+  });
+
+  it('a customer stays scoped to their own orders while searching', async () => {
+    await listOrders({ ...none, search: '1008' }, { id: 3, name: 'b-Ali', role: 'customer' });
+    expect(find('LIMIT')!.params[0]).toBe(3);
+    expect(find('LIMIT')!.sql).toContain('o.customer_id = $1');
+  });
+});
+
+describe('getOrder', () => {
+  it('the owner and the customer whose order it is get all of it', async () => {
+    for (const user of [owner, { id: 3, name: 'b-Ali', role: 'customer' } as const]) {
+      expect(await getOrder(55, user)).toMatchObject({ id: 55, total: 4500, balance: 3500, items: [{ id: 1, price: 2500 }, { id: 2 }] });
+    }
+  });
+
+  it('403 for another customer and for a karigar with no piece in it', async () => {
+    expect((await caught(getOrder(55, { id: 4, name: 'x', role: 'customer' }))).status).toBe(403);
+    expect((await caught(getOrder(55, { id: 9, name: 'x', role: 'karigar' }))).status).toBe(403);
+  });
+
+  it('an assigned karigar gets only their pieces, without money or the phone', async () => {
+    const order = await getOrder(55, { id: 2, name: 'b-Karigar', role: 'karigar' });
+    expect(order.items.map((i) => i.id)).toEqual([1]);
+    expect(order.items[0]).toMatchObject({ measurements: { chest: 40 } });
+    expect(JSON.stringify(order)).not.toMatch(/price|total|paid|balance|advance|phone/);
+  });
+
+  it('404 when the order does not exist', async () => {
+    state.orderMissing = true;
+    expect((await caught(getOrder(99, owner))).code).toBe('ORDER_NOT_FOUND');
   });
 });
