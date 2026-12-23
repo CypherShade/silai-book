@@ -8,6 +8,7 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
+import { useDebounce } from '@/lib/useDebounce';
 
 const DEBOUNCE_MS = 300;
 
@@ -17,19 +18,16 @@ export default function CustomerSearch({ defaultQuery }: { defaultQuery: string 
   const [query, setQuery] = useState(defaultQuery);
   const [isPending, startTransition] = useTransition();
   const lastSent = useRef(defaultQuery);
+  // Follows the box 300 ms after typing pauses.
+  const search = useDebounce(query.trim(), DEBOUNCE_MS);
 
   useEffect(() => {
-    const q = query.trim();
-    if (q === lastSent.current) return;
-    // Wait until typing pauses, then search. A new keystroke cancels the timer.
-    const timer = setTimeout(() => {
-      lastSent.current = q;
-      startTransition(() => {
-        router.replace(q ? `${pathname}?q=${encodeURIComponent(q)}` : pathname, { scroll: false });
-      });
-    }, DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [query, pathname, router]);
+    if (search === lastSent.current) return;
+    lastSent.current = search;
+    startTransition(() => {
+      router.replace(search ? `${pathname}?q=${encodeURIComponent(search)}` : pathname, { scroll: false });
+    });
+  }, [search, pathname, router]);
 
   return (
     <div className="relative">
