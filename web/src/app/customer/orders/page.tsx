@@ -7,6 +7,7 @@
 // pieces are all ready gets a "ready to collect" notice at the top.
 
 import type { Metadata } from 'next';
+import CustomerOrderActions from '@/components/orders/CustomerOrderActions';
 import Card from '@/components/ui/Card';
 import { requireSession } from '@/server/auth/session';
 import { listCustomerOrders } from '@/server/services/reports';
@@ -70,6 +71,8 @@ function OrderCard({ order }: { order: CustomerOrder }) {
           </li>
         ))}
       </ul>
+
+      <CustomerOrderActions orderId={order.id} orderNo={order.orderNo} status={order.status} />
     </li>
   );
 }
