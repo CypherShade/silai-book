@@ -1,12 +1,125 @@
 // "My pieces" mobile view [C]
 //
-// Wave 0 placeholder so the app builds. Tehreem replaces it with the real page.
+// Server Component: the logged-in karigar's own pieces, read through the
+// karigars service directly (filtered by the session's user id). One column of
+// large cards, because karigars open it on a phone. Pieces still to do come
+// first, soonest due on top; finished ones wait below until they are delivered.
 
-export default function KarigarPiecesPage() {
+import type { Metadata } from 'next';
+import Card from '@/components/ui/Card';
+import PhotoThumb from '@/components/files/PhotoThumb';
+import PieceActions from '@/components/karigars/PieceActions';
+import StatusBadge from '@/components/orders/StatusBadge';
+import { requireSession } from '@/server/auth/session';
+import { listKarigarPieces } from '@/server/services/karigars';
+import { formatDate } from '@/lib/format';
+import { shopToday } from '@/lib/validators/reports';
+import type { KarigarPiece } from '@/lib/validators/karigar';
+
+export const metadata: Metadata = { title: 'My pieces' };
+
+function DueDate({ date, today }: { date: string; today: string }) {
+  if (date < today) return <span className="font-medium text-red-700">Late: was due {formatDate(date)}</span>;
+  if (date === today) return <span className="font-medium text-amber-800">Due today</span>;
+  return <span className="text-gray-600">Due {formatDate(date)}</span>;
+}
+
+function PieceCard({ piece, today }: { piece: KarigarPiece; today: string }) {
   return (
-    <div>
+    <li className="space-y-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h3 className="text-lg font-semibold text-gray-900">{piece.garmentName}</h3>
+          <p className="text-sm text-gray-600">
+            {piece.orderNo} · {piece.customerName}
+          </p>
+          <p className="text-sm">
+            <DueDate date={piece.dueDate} today={today} />
+          </p>
+        </div>
+        <StatusBadge status={piece.status} />
+      </div>
+
+      {(piece.fabricNote || piece.orderNotes) && (
+        <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
+          {piece.fabricNote && <p>{piece.fabricNote}</p>}
+          {piece.orderNotes && <p>Order note: {piece.orderNotes}</p>}
+        </div>
+      )}
+
+      {piece.measurements.length === 0 ? (
+        <p className="text-sm text-amber-800">No measurements yet. Ask the owner before cutting.</p>
+      ) : (
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm" aria-label={`Measurements for ${piece.garmentName}`}>
+          {piece.measurements.map((m) => (
+            <div key={m.label} className="flex justify-between border-b border-gray-100 py-1">
+              <dt className="text-gray-600">{m.label}</dt>
+              <dd className="font-semibold tabular-nums text-gray-900">
+                {m.value} {m.unit}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      {piece.photos.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {piece.photos.map((p, i) => (
+            <PhotoThumb key={p.id} url={p.url} alt={`Design photo ${i + 1} for ${piece.garmentName}`} />
+          ))}
+        </div>
+      )}
+
+      <PieceActions orderId={piece.orderId} itemId={piece.id} status={piece.status} />
+    </li>
+  );
+}
+
+export default async function KarigarPiecesPage() {
+  const user = await requireSession(['karigar']);
+  const pieces = await listKarigarPieces(user.id);
+  const today = shopToday();
+  const todo = pieces.filter((p) => p.status !== 'ready');
+  const finished = pieces.filter((p) => p.status === 'ready');
+
+  return (
+    <div className="mx-auto max-w-xl space-y-6">
       <h1 className="text-2xl font-semibold text-gray-900">My pieces</h1>
-      <p className="mt-2 text-gray-600">Coming soon.</p>
+
+      <section aria-labelledby="todo" className="space-y-3">
+        <h2 id="todo" className="text-base font-semibold text-gray-900">
+          To do ({todo.length})
+        </h2>
+        {todo.length === 0 ? (
+          <Card>
+            <p className="text-sm text-gray-600">Nothing to do right now. New pieces show here when the owner gives them to you.</p>
+          </Card>
+        ) : (
+          <ul className="space-y-4">
+            {todo.map((p) => (
+              <PieceCard key={p.id} piece={p} today={today} />
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {finished.length > 0 && (
+        <section aria-labelledby="finished" className="space-y-3">
+          <h2 id="finished" className="text-base font-semibold text-gray-900">
+            Finished, waiting for the customer ({finished.length})
+          </h2>
+          <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white px-4">
+            {finished.map((p) => (
+              <li key={p.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+                <span className="text-gray-800">
+                  {p.garmentName} · {p.orderNo}
+                </span>
+                <StatusBadge status={p.status} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }
