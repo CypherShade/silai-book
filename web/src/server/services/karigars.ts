@@ -1,7 +1,7 @@
 // karigars service [C]
 //
-// Karigar accounts (owner), giving pieces to karigars (owner), and the
-// karigar's own work list. Used by the /api/karigars Route Handlers and,
+// Karigar accounts (owner), giving pieces to karigars (owner), the karigar's
+// own work list, and the pay they earn when an order is delivered. Used by the /api/karigars Route Handlers and,
 // directly, by the owner Karigars page and the karigar "My pieces" page
 // (Server Components).
 //
@@ -11,7 +11,7 @@
 
 import 'server-only';
 import bcrypt from 'bcryptjs';
-import { db, withTransaction } from '@/server/db';
+import { db, SQL_TODAY, withTransaction } from '@/server/db';
 import { AppError } from '@/server/http/AppError';
 import type {
   AssignResult,
@@ -220,4 +220,31 @@ export async function listKarigarPieces(karigarId: number): Promise<KarigarPiece
     measurements: labelMeasurements(r.measurements, r.field_definitions),
     photos: r.photos,
   }));
+}
+
+// ---------------------------------------------------------------------------
+// Payouts
+// ---------------------------------------------------------------------------
+
+/**
+ * Writes what each karigar earned on a delivered order: one row per piece, at
+ * the rate copied onto the piece when it was booked. Called by the
+ * order.delivered listener.
+ *
+ * karigar_payouts.order_item_id is UNIQUE and ON CONFLICT skips a piece that
+ * already has its row, so running this twice never pays twice.
+ * Returns how many rows were written.
+ */
+export async function recordPayouts(orderId: number): Promise<number> {
+  const { rowCount } = await db.query(
+    `INSERT INTO karigar_payouts (order_item_id, karigar_id, amount, earned_on)
+     SELECT oi.id, oi.karigar_id, oi.karigar_rate, ${SQL_TODAY}
+       FROM order_items oi
+      WHERE oi.order_id = $1
+        AND oi.status = 'delivered'
+        AND oi.karigar_id IS NOT NULL
+     ON CONFLICT (order_item_id) DO NOTHING`,
+    [orderId],
+  );
+  return rowCount ?? 0;
 }
