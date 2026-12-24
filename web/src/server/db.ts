@@ -39,7 +39,7 @@ export function getPool(): pg.Pool {
     const pool = new pg.Pool({
       connectionString: env().DATABASE_URL,
       max: 5, // Neon free tier: keep it small (use the -pooler connection string)
-      idleTimeoutMillis: 30_000,
+      idleTimeoutMillis: 240_000, // a new connection takes 1-2 s; stays under Neon's 5-minute sleep
       connectionTimeoutMillis: 10_000, // Neon can take a few seconds to wake up
       query_timeout: 15_000,
       application_name: 'silaibook-web',
