@@ -150,8 +150,12 @@ export async function getCustomer(id: number): Promise<Customer> {
 
 /** Changes the name and phone. 404 if not a customer, 409 if the phone is taken. */
 export async function updateCustomer(id: number, input: CustomerData): Promise<Customer> {
+  // Side by side (each trip to the database takes about 250 ms), but the
+  // customer's 404 is still reported before the phone's 409.
+  const phoneCheck = assertPhoneFree(input.phone, id);
+  phoneCheck.catch(() => {}); // handled by the await below, unless the customer check throws first
   await getCustomer(id);
-  await assertPhoneFree(input.phone, id);
+  await phoneCheck;
   const { rows } = await db.query<CustomerRow>(
     `UPDATE users AS u SET name = $1, phone = $2
       WHERE u.id = $3 AND u.role = 'customer'
