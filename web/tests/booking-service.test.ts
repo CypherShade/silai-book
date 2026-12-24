@@ -59,8 +59,12 @@ function answer(sql: string, params: unknown[] = []) {
     return rows([{ booked_pieces: state.day.booked_pieces }]);
   }
   if (sql.includes('FROM orders o') && sql.includes('WHERE o.id = $1')) return rows(state.orderMissing ? [] : [summaryRow(params[0] as number)]);
-  if (sql.includes('FROM orders o') && sql.includes('LIMIT')) return rows([summaryRow(55), summaryRow(56)]);
-  if (sql.includes('oi.order_id = ANY')) return rows([{ ...itemRow, order_id: 55 }, { ...pantRow, order_id: 55 }]);
+  if (sql.includes('FROM orders o') && sql.includes('LIMIT')) {
+    return rows([
+      { ...summaryRow(55), items: [itemRow, pantRow] },
+      { ...summaryRow(56), items: [] },
+    ]);
+  }
   if (sql.includes('FROM order_items oi')) return rows([itemRow, pantRow]);
   if (sql.includes("kind = 'advance'")) return rows([{ amount: 1000, method: 'cash' }]);
   if (sql.includes('generate_series')) {
@@ -352,7 +356,7 @@ describe('getCapacity', () => {
 describe('listOrders', () => {
   const none = { status: '', due: '', karigar: '', search: '' } as const;
 
-  it('gives every order its pieces, loaded in one query', async () => {
+  it('gives every order its pieces, all in one query', async () => {
     const orders = await listOrders(none, owner);
     expect(orders.map((o) => o.id)).toEqual([55, 56]);
     expect(orders[0]!.items).toEqual([
@@ -360,8 +364,7 @@ describe('listOrders', () => {
       { id: 2, garmentCode: 'pant', garmentName: 'Pant', status: 'booked', fabricNote: 'Own cloth', karigar: null },
     ]);
     expect(orders[1]!.items).toEqual([]);
-    expect(state.calls).toHaveLength(2);
-    expect(find('oi.order_id = ANY')!.params).toEqual([[55, 56]]);
+    expect(state.calls).toHaveLength(1);
   });
 
   it.each([

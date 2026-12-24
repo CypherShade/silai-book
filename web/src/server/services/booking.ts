@@ -573,15 +573,27 @@ function orderNoQuery(q: string): string {
 export async function listOrders(filters: OrderListQuery, user: SessionUser): Promise<OrderListItem[]> {
   const customerId = user.role === 'customer' ? user.id : null;
   const digits = phoneDigits(filters.search);
-  const { rows } = await db.query<SummaryRow>(
-    `${SUMMARY_SELECT}
-      WHERE ($1::int IS NULL OR o.customer_id = $1)
-        AND ($2 = '' OR o.status = $2)
-        AND ($3 = '' OR o.due_date = $3::date)
-        AND ($4::int IS NULL OR EXISTS (SELECT 1 FROM order_items k WHERE k.order_id = o.id AND k.karigar_id = $4))
-        AND ($5 = '' OR o.order_no ILIKE $6 OR ($7 <> '' AND u.phone LIKE $8))
-      ORDER BY o.due_date, o.id
-      LIMIT ${LIST_LIMIT}`,
+  // Orders and their pieces in one query: a second query would add another trip
+  // to the database, and the board sends this request once per column.
+  const { rows } = await db.query<SummaryRow & { items: PieceRow[] }>(
+    `SELECT l.*,
+            COALESCE((SELECT json_agg(json_build_object(
+                               'id', oi.id, 'garment_code', oi.garment_code, 'garment_name', g.name,
+                               'status', oi.status, 'design_notes', oi.design_notes,
+                               'karigar_id', oi.karigar_id, 'karigar_name', k.name) ORDER BY oi.id)
+                        FROM order_items oi
+                        JOIN garment_types g ON g.code = oi.garment_code
+                        LEFT JOIN users k ON k.id = oi.karigar_id
+                       WHERE oi.order_id = l.id), '[]'::json) AS items
+       FROM (${SUMMARY_SELECT}
+              WHERE ($1::int IS NULL OR o.customer_id = $1)
+                AND ($2 = '' OR o.status = $2)
+                AND ($3 = '' OR o.due_date = $3::date)
+                AND ($4::int IS NULL OR EXISTS (SELECT 1 FROM order_items k WHERE k.order_id = o.id AND k.karigar_id = $4))
+                AND ($5 = '' OR o.order_no ILIKE $6 OR ($7 <> '' AND u.phone LIKE $8))
+              ORDER BY o.due_date, o.id
+              LIMIT ${LIST_LIMIT}) l
+      ORDER BY l.due_date, l.id`,
     [
       customerId,
       filters.status,
@@ -593,24 +605,5 @@ export async function listOrders(filters: OrderListQuery, user: SessionUser): Pr
       likePattern(digits),
     ],
   );
-  if (rows.length === 0) return [];
-
-  // One query for the pieces of every order on the list, not one per order.
-  const { rows: pieces } = await db.query<PieceRow & { order_id: number }>(
-    `SELECT oi.order_id, oi.id, oi.garment_code, g.name AS garment_name, oi.status, oi.design_notes,
-            oi.karigar_id, k.name AS karigar_name
-       FROM order_items oi
-       JOIN garment_types g ON g.code = oi.garment_code
-       LEFT JOIN users k ON k.id = oi.karigar_id
-      WHERE oi.order_id = ANY($1::int[])
-      ORDER BY oi.id`,
-    [rows.map((r) => r.id)],
-  );
-  const byOrder = new Map<number, OrderPiece[]>();
-  for (const p of pieces) {
-    const list = byOrder.get(p.order_id);
-    if (list) list.push(toPiece(p));
-    else byOrder.set(p.order_id, [toPiece(p)]);
-  }
-  return rows.map((r) => ({ ...toSummary(r), items: byOrder.get(r.id) ?? [] }));
+  return rows.map((r) => ({ ...toSummary(r), items: r.items.map(toPiece) }));
 }
