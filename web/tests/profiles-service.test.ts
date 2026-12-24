@@ -77,12 +77,12 @@ describe('createProfile', () => {
   it('inserts a new dated row with the JSONB as a parameter', async () => {
     query
       .mockResolvedValueOnce({ rows: [garmentRow] }) // garment
-      .mockResolvedValueOnce({ rows: [{ id: 10 }] }) // insert
-      .mockResolvedValueOnce({ rows: [row] }); // re-read
+      .mockResolvedValueOnce({ rows: [row] }); // insert and read back, in one query
 
     const saved = await createProfile(3, { garmentCode: 'kurta', label: 'Self', notes: null, measurements });
 
     expect(saved).toMatchObject({ id: 10, customerId: 3, garmentName: 'Kurta', isLatest: true, measurements });
+    expect(query).toHaveBeenCalledTimes(2);
     const [sql, params] = query.mock.calls[1]!;
     expect(sql).toMatch(/INSERT INTO measurement_profiles/);
     expect(sql).not.toContain('40');
@@ -111,11 +111,12 @@ describe('createProfile', () => {
     expect([inactive.status, inactive.code]).toEqual([422, 'GARMENT_INACTIVE']);
   });
 
-  it('404 when the customer does not exist (nothing queried)', async () => {
+  it('404 when the customer does not exist (nothing written)', async () => {
     vi.mocked(getCustomer).mockRejectedValue(AppError.notFound('Customer not found', 'CUSTOMER_NOT_FOUND'));
+    query.mockResolvedValueOnce({ rows: [] }); // the garment is unknown too: the customer's 404 comes first
     const err = await caught(createProfile(99, { garmentCode: 'kurta', label: 'Self', notes: null, measurements }));
     expect(err.status).toBe(404);
-    expect(query).not.toHaveBeenCalled();
+    expect(query.mock.calls.some(([sql]) => /INSERT/.test(sql as string))).toBe(false);
   });
 });
 
@@ -135,13 +136,15 @@ describe('updateProfile', () => {
   };
 
   it('replaces label, notes and measurements by id, keeping taken_at', async () => {
-    query.mockResolvedValueOnce({ rowCount: 1, rows: [] }).mockResolvedValueOnce({ rows: [{ ...row, notes: 'Loose' }] });
+    query.mockResolvedValueOnce({ rows: [{ ...row, notes: 'Loose' }] });
 
-    await updateProfile(existing, { label: 'Self', notes: 'Loose', measurements: { ...measurements, chest: 41 } });
+    const saved = await updateProfile(existing, { label: 'Self', notes: 'Loose', measurements: { ...measurements, chest: 41 } });
 
+    expect(saved.notes).toBe('Loose');
+    expect(query).toHaveBeenCalledTimes(1);
     const [sql, params] = query.mock.calls[0]!;
     expect(sql).toMatch(/UPDATE measurement_profiles/);
-    expect(sql).not.toMatch(/taken_at/);
+    expect(sql).not.toMatch(/taken_at\s*=/);
     expect(params).toEqual(['Self', JSON.stringify({ ...measurements, chest: 41 }), 'Loose', 10]);
   });
 

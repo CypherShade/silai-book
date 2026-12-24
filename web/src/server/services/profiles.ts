@@ -45,8 +45,9 @@ interface ProfileRow {
 /**
  * is_latest: no newer profile exists for the same customer, garment and label
  * (case-insensitive, so "son" and "Son" are one person).
+ * `source` is a constant table or CTE name, never user input.
  */
-const PROFILE_SELECT = `
+const profileSelect = (source: 'measurement_profiles' | 'saved') => `
   SELECT mp.id, mp.customer_id, mp.garment_code, g.name AS garment_name, g.field_definitions,
          mp.label, mp.measurements, mp.notes, mp.taken_at, mp.updated_at,
          NOT EXISTS (
@@ -56,8 +57,11 @@ const PROFILE_SELECT = `
               AND lower(newer.label) = lower(mp.label)
               AND (newer.taken_at, newer.id) > (mp.taken_at, mp.id)
          ) AS is_latest
-    FROM measurement_profiles mp
+    FROM ${source} mp
     JOIN garment_types g ON g.code = mp.garment_code`;
+const PROFILE_SELECT = profileSelect('measurement_profiles');
+/** Reads back the row written by a `WITH saved AS (INSERT/UPDATE ... RETURNING *)`, in the same trip. */
+const SAVED_SELECT = profileSelect('saved');
 
 const toProfile = (r: ProfileRow): MeasurementProfile => ({
   id: r.id,
@@ -144,20 +148,27 @@ export async function getProfile(id: number): Promise<MeasurementProfile> {
  * 404 unknown customer | 400 unknown garment or bad measurements | 422 garment switched off
  */
 export async function createProfile(customerId: number, input: NewProfileBase): Promise<MeasurementProfile> {
+  // Side by side (each trip to the database takes about 250 ms), but the
+  // customer's 404 is still reported first if both are wrong.
+  const garmentLookup = loadGarment(input.garmentCode);
+  garmentLookup.catch(() => {}); // handled by the await below, unless the customer check throws first
   await getCustomer(customerId);
-  const garment = await loadGarment(input.garmentCode);
+  const garment = await garmentLookup;
   if (!garment.is_active) {
     throw AppError.unprocessable('GARMENT_INACTIVE', `${garment.name} is switched off in Settings`);
   }
   const data = validateProfile(garment.field_definitions, input);
 
-  const { rows } = await db.query<{ id: number }>(
-    `INSERT INTO measurement_profiles (customer_id, garment_code, label, measurements, notes)
-     VALUES ($1, $2, $3, $4::jsonb, $5)
-     RETURNING id`,
+  const { rows } = await db.query<ProfileRow>(
+    `WITH saved AS (
+       INSERT INTO measurement_profiles (customer_id, garment_code, label, measurements, notes)
+       VALUES ($1, $2, $3, $4::jsonb, $5)
+       RETURNING *
+     )
+     ${SAVED_SELECT}`,
     [customerId, garment.code, data.label, JSON.stringify(data.measurements), data.notes],
   );
-  return getProfile(rows[0]!.id);
+  return toProfile(rows[0]!);
 }
 
 /**
@@ -167,12 +178,16 @@ export async function createProfile(customerId: number, input: NewProfileBase): 
  */
 export async function updateProfile(profile: MeasurementProfile, input: UpdateProfileBase): Promise<MeasurementProfile> {
   const data = validateProfile(profile.fieldDefinitions, input);
-  const { rowCount } = await db.query(
-    `UPDATE measurement_profiles
-        SET label = $1, measurements = $2::jsonb, notes = $3
-      WHERE id = $4`,
+  const { rows } = await db.query<ProfileRow>(
+    `WITH saved AS (
+       UPDATE measurement_profiles
+          SET label = $1, measurements = $2::jsonb, notes = $3
+        WHERE id = $4
+        RETURNING *
+     )
+     ${SAVED_SELECT}`,
     [data.label, JSON.stringify(data.measurements), data.notes, profile.id],
   );
-  if (!rowCount) throw AppError.notFound('Measurement profile not found', 'PROFILE_NOT_FOUND');
-  return getProfile(profile.id);
+  if (!rows[0]) throw AppError.notFound('Measurement profile not found', 'PROFILE_NOT_FOUND');
+  return toProfile(rows[0]);
 }
