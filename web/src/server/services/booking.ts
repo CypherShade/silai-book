@@ -215,12 +215,15 @@ export async function createOrder(
   user: SessionUser,
   idempotencyKey: string,
 ): Promise<CreateOrderResult> {
+  const checks = checkBooking(input);
+  checks.catch(() => {}); // its error is thrown by the await below, after the replay check
   const existing = await findByIdempotencyKey(idempotencyKey);
   if (existing) return { order: checkReplay(existing, input), replayed: true };
+  const data = await checks;
 
   let orderId: number;
   try {
-    orderId = await withTransaction((tx) => bookInTransaction(tx, input, user, idempotencyKey));
+    orderId = await withTransaction((tx) => bookInTransaction(tx, input, data, user, idempotencyKey));
   } catch (err) {
     // Two requests with the same key at the same moment: both missed the
     // lookup above. The second one then either hit the UNIQUE index, or (if
@@ -235,27 +238,50 @@ export async function createOrder(
   return { order: await getBookedOrder(orderId), replayed: false };
 }
 
-async function bookInTransaction(
-  tx: PoolClient,
-  input: CreateOrderData,
-  user: SessionUser,
-  idempotencyKey: string,
-): Promise<number> {
+interface BookingData {
+  garments: GarmentRow[];
+  profiles: ProfileRow[];
+}
+
+/**
+ * The reads a booking needs, before its transaction: they lock nothing, so
+ * they don't belong inside it. All sent at once, because every trip to the
+ * database takes about a third of a second.
+ * Await the replay lookup first: a retry must get its order back even if, say,
+ * the due date has passed since.
+ */
+async function checkBooking(input: CreateOrderData): Promise<BookingData> {
+  const codes = [...new Set(input.items.map((i) => i.garmentCode))];
+  const profileIds = [...new Set(input.items.flatMap((i) => (i.profileId ? [i.profileId] : [])))];
+
+  const [{ rows: customers }, { rows: dates }, { rows: garments }, { rows: profiles }] = await Promise.all([
+    db.query<{ id: number; is_active: boolean }>(
+      `SELECT id, is_active FROM users WHERE id = $1 AND role = 'customer'`,
+      [input.customerId],
+    ),
+    db.query<{ past: boolean; too_far: boolean }>(
+      `SELECT $1::date < ${SQL_TODAY} AS past, $1::date > ${SQL_TODAY} + $2::int AS too_far`,
+      [input.dueDate, MAX_DAYS_AHEAD],
+    ),
+    db.query<GarmentRow>(
+      'SELECT code, name, is_active, karigar_rate FROM garment_types WHERE code = ANY($1::text[])',
+      [codes],
+    ),
+    profileIds.length
+      ? db.query<ProfileRow>(
+          'SELECT id, customer_id, garment_code, measurements FROM measurement_profiles WHERE id = ANY($1::int[])',
+          [profileIds],
+        )
+      : { rows: [] as ProfileRow[] },
+  ]);
+
   // 1. Customer
-  const { rows: customers } = await tx.query<{ id: number; is_active: boolean }>(
-    `SELECT id, is_active FROM users WHERE id = $1 AND role = 'customer'`,
-    [input.customerId],
-  );
   if (!customers[0]) throw AppError.notFound('Customer not found', 'CUSTOMER_NOT_FOUND');
   if (!customers[0].is_active) {
     throw AppError.unprocessable('CUSTOMER_INACTIVE', 'This customer account is disabled');
   }
 
   // 2. Due date: today or later (shop time zone), and not absurdly far ahead
-  const { rows: dates } = await tx.query<{ past: boolean; too_far: boolean }>(
-    `SELECT $1::date < ${SQL_TODAY} AS past, $1::date > ${SQL_TODAY} + $2::int AS too_far`,
-    [input.dueDate, MAX_DAYS_AHEAD],
-  );
   if (dates[0]!.past) {
     throw AppError.badRequest('The due date is in the past', [{ path: 'dueDate', message: 'Pick today or a later date' }]);
   }
@@ -266,11 +292,6 @@ async function bookInTransaction(
   }
 
   // 3. Garments (prices come from the form; karigar rates are copied from Settings)
-  const codes = [...new Set(input.items.map((i) => i.garmentCode))];
-  const { rows: garments } = await tx.query<GarmentRow>(
-    'SELECT code, name, is_active, karigar_rate FROM garment_types WHERE code = ANY($1::text[])',
-    [codes],
-  );
   const garmentByCode = new Map(garments.map((g) => [g.code, g]));
   input.items.forEach((item, i) => {
     const g = garmentByCode.get(item.garmentCode);
@@ -281,13 +302,6 @@ async function bookInTransaction(
   });
 
   // 4. Profiles: must be this customer's and for the same garment; measurements are copied
-  const profileIds = [...new Set(input.items.flatMap((i) => (i.profileId ? [i.profileId] : [])))];
-  const { rows: profiles } = profileIds.length
-    ? await tx.query<ProfileRow>(
-        'SELECT id, customer_id, garment_code, measurements FROM measurement_profiles WHERE id = ANY($1::int[])',
-        [profileIds],
-      )
-    : { rows: [] as ProfileRow[] };
   const profileById = new Map(profiles.map((p) => [p.id, p]));
   input.items.forEach((item, i) => {
     if (!item.profileId) return;
@@ -304,54 +318,64 @@ async function bookInTransaction(
     }
   });
 
+  return { garments, profiles };
+}
+
+async function bookInTransaction(
+  tx: PoolClient,
+  input: CreateOrderData,
+  { garments, profiles }: BookingData,
+  user: SessionUser,
+  idempotencyKey: string,
+): Promise<number> {
+  const garmentByCode = new Map(garments.map((g) => [g.code, g]));
+  const profileById = new Map(profiles.map((p) => [p.id, p]));
+
   // 5. Capacity: lock the day row, check, add the pieces (409 rolls everything back)
   await reserveCapacity(tx, input.dueDate, input.items.length);
 
-  // 6. Order. order_no comes from the column default: 'SB-' || nextval('order_no_seq').
-  const total = orderTotal(input.items);
+  // 6. Order, items, history and advance, in one statement (one trip instead of four).
+  // order_no comes from the column default: 'SB-' || nextval('order_no_seq').
+  // Items: one row per piece (arrays + unnest). History: the order starts as Booked.
+  // Advance: no row when the amount is 0.
   const { rows: orders } = await tx.query<{ id: number }>(
-    `INSERT INTO orders (customer_id, booked_on, due_date, total, notes, idempotency_key, created_by)
-     VALUES ($1, ${SQL_TODAY}, $2, $3, $4, $5, $6)
-     RETURNING id`,
-    [input.customerId, input.dueDate, total, input.notes, idempotencyKey, user.id],
-  );
-  const orderId = orders[0]!.id;
-
-  // 7. Items: one row per piece, in one parameterized statement (arrays + unnest)
-  await tx.query(
-    `INSERT INTO order_items (order_id, garment_code, profile_id, measurements, price, karigar_rate, design_notes)
-     SELECT $1, t.garment_code, t.profile_id, t.measurements, t.price, t.karigar_rate, t.design_notes
-       FROM unnest($2::text[], $3::int[], $4::jsonb[], $5::int[], $6::int[], $7::text[])
-            WITH ORDINALITY AS t(garment_code, profile_id, measurements, price, karigar_rate, design_notes, n)
-      ORDER BY t.n`,
+    `WITH new_order AS (
+       INSERT INTO orders (customer_id, booked_on, due_date, total, notes, idempotency_key, created_by)
+       VALUES ($1, ${SQL_TODAY}, $2, $3, $4, $5, $6)
+       RETURNING id
+     ), new_items AS (
+       INSERT INTO order_items (order_id, garment_code, profile_id, measurements, price, karigar_rate, design_notes)
+       SELECT o.id, t.garment_code, t.profile_id, t.measurements, t.price, t.karigar_rate, t.design_notes
+         FROM new_order o
+        CROSS JOIN unnest($7::text[], $8::int[], $9::jsonb[], $10::int[], $11::int[], $12::text[])
+              WITH ORDINALITY AS t(garment_code, profile_id, measurements, price, karigar_rate, design_notes, n)
+        ORDER BY t.n
+     ), new_history AS (
+       INSERT INTO order_status_history (order_id, order_item_id, from_status, to_status, changed_by, note)
+       SELECT id, NULL, NULL, 'booked', $6::int, 'Order booked' FROM new_order
+     ), new_advance AS (
+       INSERT INTO payments (order_id, amount, method, kind, received_by)
+       SELECT id, $13::int, $14::text, 'advance', $6::int FROM new_order WHERE $13::int > 0
+     )
+     SELECT id FROM new_order`,
     [
-      orderId,
+      input.customerId,
+      input.dueDate,
+      orderTotal(input.items),
+      input.notes,
+      idempotencyKey,
+      user.id,
       input.items.map((i) => i.garmentCode),
       input.items.map((i) => i.profileId),
       input.items.map((i) => JSON.stringify(i.profileId ? (profileById.get(i.profileId)?.measurements ?? {}) : {})),
       input.items.map((i) => i.price),
       input.items.map((i) => garmentByCode.get(i.garmentCode)!.karigar_rate),
       input.items.map((i) => i.fabricNote),
+      input.advance.amount,
+      input.advance.method,
     ],
   );
-
-  // 8. History: the order starts as Booked
-  await tx.query(
-    `INSERT INTO order_status_history (order_id, order_item_id, from_status, to_status, changed_by, note)
-     VALUES ($1, NULL, NULL, 'booked', $2, 'Order booked')`,
-    [orderId, user.id],
-  );
-
-  // 9. Advance payment
-  if (input.advance.amount > 0) {
-    await tx.query(
-      `INSERT INTO payments (order_id, amount, method, kind, received_by)
-       VALUES ($1, $2, $3, 'advance', $4)`,
-      [orderId, input.advance.amount, input.advance.method, user.id],
-    );
-  }
-
-  return orderId;
+  return orders[0]!.id;
 }
 
 function isPgUniqueViolation(err: unknown, constraint: string): boolean {

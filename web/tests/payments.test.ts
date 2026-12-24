@@ -56,10 +56,7 @@ function answer(sql: string, params: unknown[] = []) {
       created_at: new Date('2026-12-19T12:00:00Z'),
     };
     state.payments.push(p);
-    return rows([{ id: p.id }]);
-  }
-  if (sql.includes('FROM payments p') && sql.includes('WHERE p.id = $1')) {
-    return rows(state.payments.filter((p) => p.id === params[0]).map(withName));
+    return rows([withName(p)]); // the statement also reads the saved row back
   }
   if (sql.includes('FROM payments p') && sql.includes('WHERE p.order_id = $1')) {
     return rows(state.payments.filter((p) => p.order_id === params[0]).map(withName));

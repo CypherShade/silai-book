@@ -180,14 +180,16 @@ describe('createOrder: the booking transaction', () => {
     expect(at('FOR UPDATE')).toBeLessThan(at('FROM closed_dates'));
     expect(at('FROM closed_dates')).toBeLessThan(at('booked_pieces = booked_pieces +'));
     expect(at('booked_pieces = booked_pieces +')).toBeLessThan(at('INSERT INTO orders'));
-    expect(at('INSERT INTO orders')).toBeLessThan(at('INSERT INTO order_items'));
-    expect(at('INSERT INTO order_items')).toBeLessThan(at('INSERT INTO payments'));
+    // Order, items, history and advance are one statement.
+    const write = find('INSERT INTO orders')!;
+    for (const table of ['order_items', 'order_status_history', 'payments']) {
+      expect(write.sql).toContain(`INSERT INTO ${table}`);
+    }
 
     // Order row: total from the items, the key stored, created_by the owner.
-    expect(find('INSERT INTO orders')!.params).toEqual([3, '2026-12-24', 4500, null, KEY, 1]);
+    expect(write.params.slice(0, 6)).toEqual([3, '2026-12-24', 4500, null, KEY, 1]);
     // Items: one row per piece, measurements copied from the profile, karigar rate from Settings.
-    expect(find('INSERT INTO order_items')!.params).toEqual([
-      55,
+    expect(write.params.slice(6, 12)).toEqual([
       ['kurta', 'pant'],
       [10, null],
       [JSON.stringify({ chest: 40, waist: 36 }), '{}'],
@@ -195,8 +197,7 @@ describe('createOrder: the booking transaction', () => {
       [600, 400],
       ['Own cloth', null],
     ]);
-    expect(find('INSERT INTO order_status_history')!.params).toEqual([55, 1]);
-    expect(find('INSERT INTO payments')!.params).toEqual([55, 1000, 'cash', 1]);
+    expect(write.params.slice(12)).toEqual([1000, 'cash']);
   });
 
   it('never puts user input into the SQL text', async () => {
@@ -210,7 +211,9 @@ describe('createOrder: the booking transaction', () => {
 
   it('skips the payment row when there is no advance', async () => {
     await createOrder(input({ advance: { amount: 0, method: 'cash' } }), owner, KEY);
-    expect(find('INSERT INTO payments')).toBeUndefined();
+    const write = find('INSERT INTO payments')!;
+    expect(write.sql).toContain('WHERE $13::int > 0');
+    expect(write.params[12]).toBe(0);
   });
 
   it('409 DAY_FULL when the pieces do not fit, and books nothing', async () => {
@@ -277,6 +280,12 @@ describe('createOrder: Idempotency-Key', () => {
     expect(order.orderNo).toBe('SB-1042');
     expect(find('FOR UPDATE')).toBeUndefined();
     expect(find('INSERT INTO orders')).toBeUndefined();
+  });
+
+  it('a retry still gets its order when the due date has passed since', async () => {
+    state.existingOrderId = 55;
+    state.pastDue = true;
+    expect((await createOrder(input(), owner, KEY)).replayed).toBe(true);
   });
 
   it('422 IDEMPOTENCY_KEY_REUSED when the key belongs to a different order', async () => {
