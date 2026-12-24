@@ -1,5 +1,7 @@
 /* Global styles: Tailwind CSS v4 [A] */
 @import "tailwindcss";
+/* Without this, every line written to logs/ makes the dev server in Docker rebuild the site. */
+@source not "../../logs";
 
 @theme {
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
