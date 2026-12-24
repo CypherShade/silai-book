@@ -20,25 +20,34 @@ const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(
 let store: ReturnType<typeof makeStore>;
 const board = () => store.getState().orders;
 
-/** The fake API: one booked and one cutting order. */
-async function listByStatus(url: string) {
+/** The fake API: like the real one, it filters by status and returns at most 100 orders. */
+const fakeApi = (all: ReturnType<typeof order>[]) => async (url: string) => {
   const status = new URL(url, 'http://test').searchParams.get('status');
-  return json({ orders: [order(1, 'booked'), order(2, 'cutting')].filter((o) => o.status === status) });
-}
+  return json({ orders: all.filter((o) => !status || o.status === status).slice(0, 100) });
+};
 
 beforeEach(() => {
   store = makeStore();
-  fetchMock.mockReset().mockImplementation(listByStatus);
+  fetchMock.mockReset().mockImplementation(fakeApi([order(1, 'booked'), order(2, 'cutting')]));
   vi.stubGlobal('fetch', fetchMock);
 });
 afterEach(() => vi.unstubAllGlobals());
 
 describe('fetchBoard', () => {
-  it('asks once per status, so old delivered orders never push out current ones', async () => {
+  it('loads every column with one request', async () => {
     await store.dispatch(fetchBoard(NO_FILTERS));
-    expect(fetchMock).toHaveBeenCalledTimes(7);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(board().status).toBe('ready');
     expect(board().orders.map((o) => o.id)).toEqual([1, 2]);
+  });
+
+  it('asks again per column when the answer is full, so old delivered orders never push out current ones', async () => {
+    const delivered = Array.from({ length: 100 }, (_, i) => order(i + 1, 'delivered'));
+    fetchMock.mockImplementation(fakeApi([...delivered, order(500, 'cutting')]));
+    await store.dispatch(fetchBoard(NO_FILTERS));
+    expect(fetchMock).toHaveBeenCalledTimes(8);
+    expect(board().orders).toHaveLength(101);
+    expect(board().orders.find((o) => o.id === 500)).toMatchObject({ status: 'cutting' });
   });
 
   it('with a status filter asks for that column only, and sends the other filters', async () => {

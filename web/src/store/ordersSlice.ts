@@ -3,7 +3,7 @@
 // Shared client state of the orders board: the orders on it, whether it is
 // loading, and which piece is being saved.
 //
-//   fetchBoard(filters)    GET /api/orders, once per column
+//   fetchBoard(filters)    GET /api/orders, one request for the whole board
 //   moveItem(...)          PATCH /api/orders/:id/items/:itemId/status
 //   assignItem(...)        PATCH /api/orders/:id/items/:itemId/karigar
 //
@@ -29,7 +29,7 @@ export interface BoardFilters {
 
 export const NO_FILTERS: BoardFilters = { status: '', due: '', karigar: '', search: '' };
 
-/** GET /api/orders returns at most this many, so a full column may have more. */
+/** GET /api/orders returns at most this many orders, so a full answer may not be everything. */
 export const COLUMN_LIMIT = 100;
 
 export interface OrdersState {
@@ -54,24 +54,26 @@ const initialState: OrdersState = {
   actionError: null,
 };
 
+async function loadOrders(filters: BoardFilters): Promise<OrderListItem[]> {
+  const { orders } = await api.get<{ orders: OrderListItem[] }>(`/orders?${new URLSearchParams({ ...filters })}`);
+  return orders;
+}
+
 /**
- * One request per column. The API returns at most 100 orders, oldest due date
- * first, so a single request would fill up with old delivered orders and
- * leave out the current ones.
+ * One request for the whole board. The API returns at most 100 orders, oldest
+ * due date first. If all 100 come back, old delivered orders may have pushed
+ * out current ones, so only then it asks again, once per column.
  */
 export const fetchBoard = createAsyncThunk<OrderListItem[], BoardFilters, { rejectValue: string }>(
   'orders/fetchBoard',
   async (filters, { rejectWithValue }) => {
-    const statuses = filters.status ? [filters.status] : ORDER_STATUSES;
     try {
-      const columns = await Promise.all(
-        statuses.map((status) => {
-          const query = new URLSearchParams({ ...filters, status });
-          return api.get<{ orders: OrderListItem[] }>(`/orders?${query}`);
-        }),
-      );
+      const orders = await loadOrders(filters);
+      if (filters.status || orders.length < COLUMN_LIMIT) return orders;
+
+      const columns = await Promise.all(ORDER_STATUSES.map((status) => loadOrders({ ...filters, status })));
       // An order that moved between two of the requests can come back twice: keep one.
-      const byId = new Map(columns.flatMap((c) => c.orders).map((o) => [o.id, o]));
+      const byId = new Map(columns.flat().map((o) => [o.id, o]));
       return [...byId.values()];
     } catch (err) {
       return rejectWithValue(errorMessage(err));
