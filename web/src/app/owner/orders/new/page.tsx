@@ -14,10 +14,11 @@ import { AppError } from '@/server/http/AppError';
 import { getCapacity } from '@/server/services/booking';
 import { getCustomer } from '@/server/services/customers';
 import { listProfiles } from '@/server/services/profiles';
-import { getShopToday, listGarmentTypes } from '@/server/services/shop';
+import { listGarmentTypes } from '@/server/services/shop';
 import { customerIdSchema, type Customer } from '@/lib/validators/customer';
 import type { MeasurementProfile } from '@/lib/validators/garments';
 import { monthRange } from '@/lib/validators/order';
+import { shopToday } from '@/lib/validators/reports';
 
 export const metadata: Metadata = { title: 'New order' };
 
@@ -36,7 +37,7 @@ async function loadCustomer(raw: string | undefined): Promise<{ customer: Custom
 
 export default async function OwnerOrdersNewPage({ searchParams }: { searchParams: Promise<{ customer?: string }> }) {
   const { customer: customerParam } = await searchParams;
-  const today = await getShopToday();
+  const today = shopToday(); // worked out here, so no extra trip to the database
   const { from, to } = monthRange(today.slice(0, 7));
   const [garmentTypes, capacity, { customer, profiles }] = await Promise.all([
     listGarmentTypes({ forOwner: false }),

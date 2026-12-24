@@ -44,26 +44,28 @@ export default async function OwnerCustomersPage({ searchParams }: { searchParam
             <table className="w-full text-left text-sm">
               <thead className="border-b border-gray-200 text-xs uppercase tracking-wide text-gray-500">
                 <tr>
-                  <th scope="col" className="px-5 py-2 font-medium">Name</th>
-                  <th scope="col" className="px-5 py-2 font-medium">Phone</th>
-                  <th scope="col" className="px-5 py-2 text-right font-medium">Orders</th>
-                  <th scope="col" className="px-5 py-2 text-right font-medium">Balance due</th>
+                  <th scope="col" className="px-3 py-2 sm:px-5 font-medium">Name</th>
+                  <th scope="col" className="hidden px-3 py-2 sm:px-5 font-medium sm:table-cell">Phone</th>
+                  <th scope="col" className="px-3 py-2 sm:px-5 text-right font-medium">Orders</th>
+                  <th scope="col" className="px-3 py-2 sm:px-5 text-right font-medium">Balance due</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {customers.map((c) => (
                   <tr key={c.id} className="hover:bg-gray-50">
-                    <td className="px-5 py-3">
+                    <td className="px-3 py-3 sm:px-5">
                       <Link href={`/owner/customers/${c.id}`} className="font-medium text-teal-700 hover:underline">
                         {c.name}
                       </Link>
                       {c.isWalkIn && (
                         <span className="ml-2 rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">Walk-in</span>
                       )}
+                      {/* Phones: the phone column is hidden, so it goes under the name */}
+                      <span className="mt-0.5 block text-xs tabular-nums text-gray-600 sm:hidden">{c.phone}</span>
                     </td>
-                    <td className="px-5 py-3 tabular-nums text-gray-700">{c.phone}</td>
-                    <td className="px-5 py-3 text-right tabular-nums text-gray-700">{c.orderCount}</td>
-                    <td className={`px-5 py-3 text-right tabular-nums ${c.balanceDue > 0 ? 'font-medium text-gray-900' : 'text-gray-500'}`}>
+                    <td className="hidden px-3 py-3 sm:px-5 tabular-nums text-gray-700 sm:table-cell">{c.phone}</td>
+                    <td className="px-3 py-3 sm:px-5 text-right tabular-nums text-gray-700">{c.orderCount}</td>
+                    <td className={`px-3 py-3 sm:px-5 text-right tabular-nums ${c.balanceDue > 0 ? 'font-medium text-gray-900' : 'text-gray-500'}`}>
                       {c.balanceDue > 0 ? formatRs(c.balanceDue) : '—'}
                     </td>
                   </tr>

@@ -27,7 +27,8 @@ async function loadCustomer(rawId: string) {
   const id = customerIdSchema.safeParse(rawId);
   if (!id.success) notFound();
   try {
-    return await getCustomerDetail(id.data);
+    const [customer, profiles] = await Promise.all([getCustomerDetail(id.data), listProfiles(id.data)]);
+    return { customer, profiles };
   } catch (err) {
     if (err instanceof AppError && err.status === 404) notFound();
     throw err;
@@ -45,9 +46,8 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 export default async function OwnerCustomerDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const c = await loadCustomer(id);
-  const [profiles, garmentTypes] = await Promise.all([
-    listProfiles(c.id),
+  const [{ customer: c, profiles }, garmentTypes] = await Promise.all([
+    loadCustomer(id),
     listGarmentTypes({ forOwner: false }),
   ]);
 
@@ -98,32 +98,36 @@ export default async function OwnerCustomerDetailPage({ params }: { params: Prom
             <table className="w-full text-left text-sm">
               <thead className="border-b border-gray-200 text-xs uppercase tracking-wide text-gray-500">
                 <tr>
-                  <th scope="col" className="px-5 py-2 font-medium">Order</th>
-                  <th scope="col" className="px-5 py-2 font-medium">Booked</th>
-                  <th scope="col" className="px-5 py-2 font-medium">Due</th>
-                  <th scope="col" className="px-5 py-2 font-medium">Status</th>
-                  <th scope="col" className="px-5 py-2 text-right font-medium">Total</th>
-                  <th scope="col" className="px-5 py-2 text-right font-medium">Paid</th>
-                  <th scope="col" className="px-5 py-2 text-right font-medium">Balance</th>
+                  <th scope="col" className="px-3 py-2 sm:px-5 font-medium">Order</th>
+                  <th scope="col" className="hidden px-3 py-2 sm:px-5 font-medium sm:table-cell">Booked</th>
+                  <th scope="col" className="px-3 py-2 sm:px-5 font-medium">Due</th>
+                  <th scope="col" className="px-3 py-2 sm:px-5 font-medium">Status</th>
+                  <th scope="col" className="hidden px-3 py-2 sm:px-5 text-right font-medium sm:table-cell">Total</th>
+                  <th scope="col" className="hidden px-3 py-2 sm:px-5 text-right font-medium sm:table-cell">Paid</th>
+                  <th scope="col" className="px-3 py-2 sm:px-5 text-right font-medium">Balance</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {c.orders.map((o) => (
                   <tr key={o.id} className="hover:bg-gray-50">
-                    <td className="px-5 py-3">
+                    <td className="px-3 py-3 sm:px-5">
                       <Link href={`/owner/orders/${o.id}`} className="font-medium text-teal-700 hover:underline">
                         {o.orderNo}
                       </Link>
                       <span className="ml-1 text-xs text-gray-500">
                         · {o.pieces} {o.pieces === 1 ? 'piece' : 'pieces'}
                       </span>
+                      {/* Phones: the hidden columns' values, under the order number */}
+                      <span className="mt-0.5 block text-xs text-gray-500 sm:hidden">
+                        Booked {formatDate(o.bookedOn)} · {formatRs(o.paid)} of {formatRs(o.total)} paid
+                      </span>
                     </td>
-                    <td className="px-5 py-3 text-gray-700">{formatDate(o.bookedOn)}</td>
-                    <td className="px-5 py-3 text-gray-700">{formatDate(o.dueDate)}</td>
-                    <td className="px-5 py-3 text-gray-700">{statusLabel(o.status)}</td>
-                    <td className="px-5 py-3 text-right tabular-nums text-gray-700">{formatRs(o.total)}</td>
-                    <td className="px-5 py-3 text-right tabular-nums text-gray-700">{formatRs(o.paid)}</td>
-                    <td className={`px-5 py-3 text-right tabular-nums ${o.balance > 0 ? 'font-medium text-gray-900' : 'text-gray-500'}`}>
+                    <td className="hidden px-3 py-3 sm:px-5 text-gray-700 sm:table-cell">{formatDate(o.bookedOn)}</td>
+                    <td className="px-3 py-3 sm:px-5 text-gray-700">{formatDate(o.dueDate)}</td>
+                    <td className="px-3 py-3 sm:px-5 text-gray-700">{statusLabel(o.status)}</td>
+                    <td className="hidden px-3 py-3 sm:px-5 text-right tabular-nums text-gray-700 sm:table-cell">{formatRs(o.total)}</td>
+                    <td className="hidden px-3 py-3 sm:px-5 text-right tabular-nums text-gray-700 sm:table-cell">{formatRs(o.paid)}</td>
+                    <td className={`px-3 py-3 sm:px-5 text-right tabular-nums ${o.balance > 0 ? 'font-medium text-gray-900' : 'text-gray-500'}`}>
                       {o.balance > 0 ? formatRs(o.balance) : '—'}
                     </td>
                   </tr>

@@ -116,13 +116,14 @@ export function validateProfile(fields: readonly FieldDefinition[], input: unkno
  * garment type. 404 if the customer doesn't exist.
  */
 export async function listProfiles(customerId: number, garment = ''): Promise<MeasurementProfile[]> {
-  await getCustomer(customerId);
-  const { rows } = await db.query<ProfileRow>(
+  // Side by side, not one after the other: each trip to the database takes about 250 ms.
+  const profiles = db.query<ProfileRow>(
     `${PROFILE_SELECT}
       WHERE mp.customer_id = $1 AND ($2 = '' OR mp.garment_code = $2)
       ORDER BY mp.taken_at DESC, mp.id DESC`,
     [customerId, garment],
   );
+  const [, { rows }] = await Promise.all([getCustomer(customerId), profiles]);
   return rows.map(toProfile);
 }
 

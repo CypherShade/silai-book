@@ -86,6 +86,8 @@ function formatWhen(iso: string): string {
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    // Shop time on the server and in the browser, or the two would not match.
+    timeZone: 'Asia/Karachi',
   });
 }
 
@@ -215,7 +217,7 @@ export default function PaymentsPanel({ orderId, initialData, canRecord = true, 
           {payments.length === 0 ? (
             <p className="mt-4 text-sm text-gray-500">No payments yet.</p>
           ) : (
-            <div className="mt-4 overflow-x-auto">
+            <div className="mt-4 overflow-x-auto contain-inline-size">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-gray-200 text-gray-600">
                   <tr>

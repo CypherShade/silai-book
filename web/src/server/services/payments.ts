@@ -129,11 +129,13 @@ async function lockOrder(tx: PoolClient, orderId: number): Promise<OrderRow> {
  * only their own (403 otherwise). 404 if the order doesn't exist.
  */
 export async function getOrderPayments(orderId: number, user: SessionUser): Promise<OrderPayments> {
-  const order = await findOrder(db, orderId);
-  if (user.role === 'customer' && order.customer_id !== user.id) throw AppError.forbidden();
-  const { rows } = await db.query<PaymentRow>(`${PAYMENT_SELECT} WHERE p.order_id = $1 ORDER BY p.created_at, p.id`, [
-    orderId,
+  // Both at once to save a trip to the database. Nothing is returned until the
+  // ownership check below has passed.
+  const [order, { rows }] = await Promise.all([
+    findOrder(db, orderId),
+    db.query<PaymentRow>(`${PAYMENT_SELECT} WHERE p.order_id = $1 ORDER BY p.created_at, p.id`, [orderId]),
   ]);
+  if (user.role === 'customer' && order.customer_id !== user.id) throw AppError.forbidden();
   return { payments: rows.map(toPayment), summary: toSummary(order) };
 }
 
