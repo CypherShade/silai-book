@@ -187,9 +187,10 @@ interface ProfileRow {
 }
 
 export async function getCustomerDetail(id: number): Promise<CustomerDetail> {
-  const customer = await getCustomer(id);
-
-  const [orders, totals, profiles] = await Promise.all([
+  // All at once: the database is far away (about 250 ms per trip), so waiting
+  // for the customer first would add a whole trip. Unknown id: getCustomer 404s.
+  const [customer, orders, totals, profiles] = await Promise.all([
+    getCustomer(id),
     db.query<OrderRow>(
       `SELECT o.id, o.order_no, o.booked_on, o.due_date, o.status, o.total,
               (SELECT count(*) FROM order_items oi WHERE oi.order_id = o.id) AS pieces,

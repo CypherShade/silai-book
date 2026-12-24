@@ -70,10 +70,10 @@ function DataTable({ caption, head, children }: { caption: string; head: ReactNo
   );
 }
 
-const th = 'px-5 py-2 font-medium';
+const th = 'px-3 py-2 font-medium sm:px-5';
 const thR = `${th} text-right`;
-const td = 'px-5 py-2 text-gray-800';
-const tdNum = 'px-5 py-2 text-right whitespace-nowrap text-gray-800';
+const td = 'px-3 py-2 text-gray-800 sm:px-5';
+const tdNum = 'px-3 py-2 sm:px-5 text-right whitespace-nowrap text-gray-800';
 const tdR = tdNum;
 
 function TableToggle({ label, children }: { label: string; children: ReactNode }) {
