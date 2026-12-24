@@ -188,13 +188,18 @@ async function recordInTransaction(
     );
   }
 
-  const { rows } = await tx.query<{ id: number }>(
-    `INSERT INTO payments (order_id, amount, method, kind, note, received_by)
-     VALUES ($1, $2, $3, $4, $5, $6)
-     RETURNING id`,
+  // Saved and read back with the receiver's name in one trip to the database.
+  const { rows: saved } = await tx.query<PaymentRow>(
+    `WITH p AS (
+       INSERT INTO payments (order_id, amount, method, kind, note, received_by)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING *
+     )
+     SELECT p.id, p.order_id, p.amount, p.method, p.kind, p.note, u.name AS received_by_name, p.created_at
+       FROM p
+       LEFT JOIN users u ON u.id = p.received_by`,
     [orderId, input.amount, input.method, input.kind, input.note, user.id],
   );
-  const { rows: saved } = await tx.query<PaymentRow>(`${PAYMENT_SELECT} WHERE p.id = $1`, [rows[0]!.id]);
 
   const paid = order.paid + input.amount;
   return { payment: toPayment(saved[0]!), summary: toSummary({ ...order, paid }) };
