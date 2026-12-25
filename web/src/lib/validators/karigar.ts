@@ -24,6 +24,11 @@ export const updateKarigarSchema = z
 export type UpdateKarigarInput = z.input<typeof updateKarigarSchema>;
 export type UpdateKarigarData = z.output<typeof updateKarigarSchema>;
 
+/** PATCH /api/karigars/me: a karigar's own name and phone. Nothing else gets through. */
+export const updateProfileSchema = z.object({ name: z.string().trim().min(2, 'Enter your name').max(80, 'Name is too long'), phone: phoneSchema });
+export type UpdateProfileInput = z.input<typeof updateProfileSchema>;
+export type UpdateProfileData = z.output<typeof updateProfileSchema>;
+
 export const karigarIdSchema = z.coerce
   .number({ error: 'Karigar id must be a number' })
   .int('Karigar id must be a whole number')
@@ -70,7 +75,13 @@ export interface ItemPhoto {
   url: string;
 }
 
-/** One card on "My pieces". No prices and no customer phone. */
+/** The karigar's own details on "My work". */
+export interface KarigarProfile {
+  name: string;
+  phone: string;
+}
+
+/** One piece on "My work". No prices and no customer phone. */
 export interface KarigarPiece {
   id: number;
   orderId: number;

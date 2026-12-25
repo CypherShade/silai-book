@@ -71,8 +71,10 @@ vi.mock('@/server/logger', () => ({
 import bcrypt from 'bcryptjs';
 import { GET as listRoute, POST as createRoute } from '@/app/api/karigars/route';
 import { PATCH as updateRoute } from '@/app/api/karigars/[id]/route';
+import { PATCH as profileRoute } from '@/app/api/karigars/me/route';
 import { GET as myItemsRoute } from '@/app/api/karigars/me/items/route';
 import { PATCH as assignRoute } from '@/app/api/orders/[id]/items/[itemId]/karigar/route';
+import { dueInfo } from '@/lib/dueInfo';
 import { logAudit } from '@/server/logger';
 import { resetRateLimits } from '@/server/http/rateLimit';
 import { SESSION_COOKIE, signSession } from '@/server/auth/jwt';
@@ -209,5 +211,43 @@ describe('GET /api/karigars/me/items', () => {
       { label: 'old field', value: 3, unit: 'in' },
     ]);
     expect(items[0]).not.toHaveProperty('price');
+  });
+});
+
+describe('PATCH /api/karigars/me', () => {
+  const save = (body: unknown) => profileRoute(jsonRequest('PATCH', '/api/karigars/me', body), routeContext());
+
+  it('karigars only', async () => {
+    expect((await save({ name: 'c-Javed', phone: '03971234567' })).status).toBe(401);
+    await logInAs(owner);
+    expect((await save({ name: 'c-Javed', phone: '03971234567' })).status).toBe(403);
+    expect(wrote('UPDATE users')).toBeUndefined();
+  });
+
+  it('changes only the name and phone of whoever is logged in', async () => {
+    await logInAs(karigar);
+    const res = await save({ id: 1, name: 'c-Javed A', phone: '0397 1234567', password: 'sneaky123', isActive: true });
+    expect(res.status).toBe(200);
+    expect(wrote('UPDATE users')!.params).toEqual([5, 'c-Javed A', '03971234567', null, null]);
+  });
+
+  it('409 for a phone in use, 400 for a bad one, 401 when switched off', async () => {
+    await logInAs(karigar);
+    expect((await save({ name: 'c-Javed', phone: '123' })).status).toBe(400);
+    state.phoneTaken = true;
+    expect(await errorCode(await save({ name: 'c-Javed', phone: '03971234567' }))).toBe('PHONE_TAKEN');
+    state.phoneTaken = false;
+    state.karigar.is_active = false;
+    expect((await save({ name: 'c-Javed', phone: '03971234567' })).status).toBe(401);
+    expect(wrote('UPDATE users')).toBeUndefined();
+  });
+});
+
+describe('dueInfo', () => {
+  it('says how late or how close a piece is', () => {
+    expect(dueInfo('2026-12-16', '2026-12-25')).toEqual({ tone: 'late', title: '9 days late', detail: 'Was due 16 Dec' });
+    expect(dueInfo('2026-12-24', '2026-12-25').title).toBe('1 day late');
+    expect(dueInfo('2026-12-25', '2026-12-25')).toEqual({ tone: 'today', title: 'Due today', detail: '25 Dec' });
+    expect(dueInfo('2027-01-01', '2026-12-25')).toEqual({ tone: 'later', title: 'Due 1 Jan 2027', detail: '7 days left' });
   });
 });
