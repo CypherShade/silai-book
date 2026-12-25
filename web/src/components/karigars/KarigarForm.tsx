@@ -56,7 +56,7 @@ export default function KarigarForm({ karigar, onDone }: { karigar?: Karigar; on
   });
 
   return (
-    <form onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-start">
+    <form onSubmit={onSubmit} noValidate className="grid gap-3">
       <Input label="Name" autoComplete="off" error={errors.name?.message} {...register('name')} />
       <Input
         label="Phone"
@@ -74,8 +74,8 @@ export default function KarigarForm({ karigar, onDone }: { karigar?: Karigar; on
         error={errors.password?.message}
         {...register('password', { setValueAs: (v: string) => (karigar && v === '' ? undefined : v) })}
       />
-      <div className="flex gap-2 sm:pt-6">
-        <Button type="submit" loading={isSubmitting}>
+      <div className="flex gap-2">
+        <Button type="submit" className="flex-1" loading={isSubmitting}>
           {karigar ? 'Save' : 'Add karigar'}
         </Button>
         {onDone && (
@@ -87,7 +87,7 @@ export default function KarigarForm({ karigar, onDone }: { karigar?: Karigar; on
       {message && (
         <p
           role={message.tone === 'error' ? 'alert' : 'status'}
-          className={`text-sm sm:col-span-4 ${message.tone === 'ok' ? 'text-thread-700' : 'text-red-600'}`}
+          className={`text-sm ${message.tone === 'ok' ? 'text-thread-700' : 'text-red-600'}`}
         >
           {message.text}
         </p>

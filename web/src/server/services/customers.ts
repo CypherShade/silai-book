@@ -15,6 +15,8 @@ import type {
   Customer,
   CustomerData,
   CustomerDetail,
+  CustomerGroup,
+  CustomerGroups,
   CustomerListItem,
   CustomerOrder,
   CustomerProfileSummary,
@@ -41,6 +43,12 @@ interface CustomerListRow extends CustomerRow {
   balance_due: number;
 }
 
+interface CustomerGroupRow extends CustomerListRow {
+  /** Customers in this row's group, and what they owe together: also the ones past the limit. */
+  group_count: number;
+  group_total: number;
+}
+
 const CUSTOMER_COLUMNS = `u.id, u.name, u.phone, (u.password_hash IS NULL) AS is_walk_in, u.is_active, u.created_at`;
 
 const toCustomer = (r: CustomerRow): Customer => ({
@@ -51,6 +59,8 @@ const toCustomer = (r: CustomerRow): Customer => ({
   isActive: r.is_active,
   createdAt: r.created_at.toISOString(),
 });
+
+const toListItem = (r: CustomerListRow): CustomerListItem => ({ ...toCustomer(r), orderCount: r.order_count, balanceDue: r.balance_due });
 
 /**
  * Money still owed on one order: total minus payments, never below zero.
@@ -81,25 +91,57 @@ export function phoneDigits(q: string): string {
   return digits.startsWith('92') ? `0${digits.slice(2)}` : digits;
 }
 
+/** Customers matching a search ($1 to $4, see searchParams), with their order count and balance. */
+const MATCHING_CUSTOMERS = `
+  SELECT ${CUSTOMER_COLUMNS},
+         (SELECT count(*) FROM orders o WHERE o.customer_id = u.id) AS order_count,
+         COALESCE((SELECT sum(${ORDER_BALANCE}) FROM orders o WHERE o.customer_id = u.id), 0)::bigint AS balance_due
+    FROM users u
+   WHERE u.role = 'customer'
+     AND ($1 = '' OR u.name ILIKE $2 OR ($3 <> '' AND u.phone LIKE $4))`;
+
+function searchParams(q: string): string[] {
+  const query = q.trim();
+  const digits = phoneDigits(query);
+  return [query, likePattern(query), digits, likePattern(digits)];
+}
+
 /**
  * Customers whose name or phone contains `q`, A-Z by name.
  * With an empty `q`, the newest customers come first.
  */
 export async function searchCustomers(q: string): Promise<CustomerListItem[]> {
-  const query = q.trim();
-  const digits = phoneDigits(query);
   const { rows } = await db.query<CustomerListRow>(
-    `SELECT ${CUSTOMER_COLUMNS},
-            (SELECT count(*) FROM orders o WHERE o.customer_id = u.id) AS order_count,
-            COALESCE((SELECT sum(${ORDER_BALANCE}) FROM orders o WHERE o.customer_id = u.id), 0)::bigint AS balance_due
-       FROM users u
-      WHERE u.role = 'customer'
-        AND ($1 = '' OR u.name ILIKE $2 OR ($3 <> '' AND u.phone LIKE $4))
+    `${MATCHING_CUSTOMERS}
       ORDER BY CASE WHEN $1 = '' THEN u.created_at END DESC, u.name, u.id
       LIMIT ${LIST_LIMIT}`,
-    [query, likePattern(query), digits, likePattern(digits)],
+    searchParams(q),
   );
-  return rows.map((r) => ({ ...toCustomer(r), orderCount: r.order_count, balanceDue: r.balance_due }));
+  return rows.map(toListItem);
+}
+
+/**
+ * The same search for the Customers page, in two groups: who owes money
+ * (biggest balance first) and who doesn't (newest first). Each group lists at
+ * most LIST_LIMIT customers; count and total cover all of them.
+ */
+export async function getCustomerGroups(q: string): Promise<CustomerGroups> {
+  const { rows } = await db.query<CustomerGroupRow>(
+    `WITH c AS (${MATCHING_CUSTOMERS}),
+          ranked AS (
+            SELECT c.*,
+                   count(*) OVER (PARTITION BY c.balance_due > 0) AS group_count,
+                   (sum(c.balance_due) OVER (PARTITION BY c.balance_due > 0))::bigint AS group_total,
+                   row_number() OVER (PARTITION BY c.balance_due > 0 ORDER BY c.balance_due DESC, c.created_at DESC, c.id) AS place
+              FROM c)
+     SELECT * FROM ranked WHERE place <= ${LIST_LIMIT} ORDER BY place`,
+    searchParams(q),
+  );
+  const group = (owes: boolean): CustomerGroup => {
+    const mine = rows.filter((r) => r.balance_due > 0 === owes);
+    return { count: mine[0]?.group_count ?? 0, total: mine[0]?.group_total ?? 0, customers: mine.map(toListItem) };
+  };
+  return { owing: group(true), settled: group(false) };
 }
 
 // ---------------------------------------------------------------------------

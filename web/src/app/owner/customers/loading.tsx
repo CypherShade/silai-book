@@ -3,5 +3,5 @@
 import PageSkeleton from '@/components/loading/PageSkeleton';
 
 export default function Loading() {
-  return <PageSkeleton label="Loading customers" width="max-w-5xl" cards={['h-44', 'h-96']} />;
+  return <PageSkeleton label="Loading customers" width="max-w-7xl" cards={['h-20', 'h-96']} />;
 }

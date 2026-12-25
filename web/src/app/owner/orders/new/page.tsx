@@ -46,19 +46,16 @@ export default async function OwnerOrdersNewPage({ searchParams }: { searchParam
   ]);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <header>
+    <div className="mx-auto max-w-7xl space-y-4">
+      <header className="flex flex-wrap items-baseline gap-x-4">
         <h1 className="text-4xl text-gray-900">New order</h1>
-        <p className="text-sm text-gray-600">
-          Pick the customer and pieces, then a due date the shop has room for. The day&apos;s capacity is checked again
-          when you book.
-        </p>
+        <p className="text-sm text-gray-700">Fill the four steps, then press Book order. The day&apos;s room is checked again when you book.</p>
       </header>
 
       {garmentTypes.length === 0 ? (
         <p className="rounded-xl bg-tape-50 p-4 text-sm text-tape-900">
           No garment types are switched on.{' '}
-          <Link href="/owner/settings" className="font-medium underline">
+          <Link href="/owner/settings" className="font-semibold hover:text-tape-600">
             Add them in Settings
           </Link>{' '}
           first.
