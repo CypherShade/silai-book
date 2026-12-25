@@ -3,14 +3,13 @@
 // Customer self-registration. Owner and karigar accounts are created by the owner.
 'use client';
 
-import Link from 'next/link';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import css from '@/app/landing.module.css';
-import { AuthError, AuthField, AuthSubmit } from '@/components/auth/AuthForm';
+import { AuthError, AuthField, AuthSubmit, AuthSwitch } from '@/components/auth/AuthForm';
 import { registerSchema, ROLE_HOME } from '@/lib/validators/auth';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { clearAuthError, register as registerUser } from '@/store/authSlice';
@@ -48,13 +47,8 @@ export default function RegisterPage() {
 
   return (
     <>
-      <h1 className={`${css.display} text-center text-5xl`}>Create account</h1>
-      <p className="mt-3 mb-9 text-center text-plum-800">
-        or{' '}
-        <Link href="/login" className="font-semibold text-plum-950 underline decoration-ember decoration-2 underline-offset-4">
-          log in
-        </Link>
-      </p>
+      <h1 className={`${css.display} text-center text-6xl`}>Create account</h1>
+      <p className="mt-4 mb-9 text-center text-lg text-plum-800">Your orders and measurements in one place</p>
 
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         {error && (
@@ -89,6 +83,9 @@ export default function RegisterPage() {
           Create account
         </AuthSubmit>
       </form>
+      <AuthSwitch question="Already have an account?" href="/login">
+        Log in
+      </AuthSwitch>
     </>
   );
 }

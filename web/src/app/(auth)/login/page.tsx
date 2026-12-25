@@ -1,14 +1,13 @@
 // Login page [A]
 'use client';
 
-import Link from 'next/link';
 import { Suspense, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
 import css from '@/app/landing.module.css';
-import { AuthError, AuthField, AuthSubmit } from '@/components/auth/AuthForm';
+import { AuthError, AuthField, AuthSubmit, AuthSwitch } from '@/components/auth/AuthForm';
 import { loginSchema, ROLE_HOME, type LoginInput } from '@/lib/validators/auth';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { clearAuthError, login } from '@/store/authSlice';
@@ -76,17 +75,15 @@ function LoginForm() {
 export default function LoginPage() {
   return (
     <>
-      <h1 className={`${css.display} text-center text-5xl`}>Log in</h1>
-      <p className="mt-3 mb-9 text-center text-plum-800">
-        or{' '}
-        <Link href="/register" className="font-semibold text-plum-950 underline decoration-ember decoration-2 underline-offset-4">
-          create an account
-        </Link>
-      </p>
+      <h1 className={`${css.display} text-center text-6xl`}>Welcome back</h1>
+      <p className="mt-4 mb-9 text-center text-lg text-plum-800">Log in to your SilaiBook account</p>
       {/* useSearchParams needs a Suspense boundary */}
       <Suspense>
         <LoginForm />
       </Suspense>
+      <AuthSwitch question="New to SilaiBook?" href="/register">
+        Create account
+      </AuthSwitch>
     </>
   );
 }
