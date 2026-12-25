@@ -5,6 +5,7 @@
 // call router.refresh() to re-run this page.
 
 import type { Metadata } from 'next';
+import PasswordPanel from '@/components/auth/PasswordPanel';
 import Card from '@/components/ui/Card';
 import ShopForm from '@/components/settings/ShopForm';
 import GarmentRatesTable from '@/components/settings/GarmentRatesTable';
@@ -52,6 +53,8 @@ export default async function SettingsPage() {
         </p>
         <ClosedDatesPanel closedDates={closedDates} today={today} />
       </Card>
+
+      <PasswordPanel />
     </div>
   );
 }

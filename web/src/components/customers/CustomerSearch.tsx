@@ -7,10 +7,11 @@
 'use client';
 
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Icon from '@/components/ui/Icon';
 import { fieldClass } from '@/components/ui/Input';
 import { useDebounce } from '@/lib/useDebounce';
+import { useShownTransition } from '@/lib/useShownTransition';
 
 const DEBOUNCE_MS = 300;
 
@@ -18,7 +19,7 @@ export default function CustomerSearch({ defaultQuery }: { defaultQuery: string 
   const router = useRouter();
   const pathname = usePathname();
   const [query, setQuery] = useState(defaultQuery);
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useShownTransition();
   const lastSent = useRef(defaultQuery);
   // Follows the box 300 ms after typing pauses.
   const search = useDebounce(query.trim(), DEBOUNCE_MS);
@@ -29,7 +30,7 @@ export default function CustomerSearch({ defaultQuery }: { defaultQuery: string 
     startTransition(() => {
       router.replace(search ? `${pathname}?q=${encodeURIComponent(search)}` : pathname, { scroll: false });
     });
-  }, [search, pathname, router]);
+  }, [search, pathname, router, startTransition]);
 
   return (
     <div className="relative">

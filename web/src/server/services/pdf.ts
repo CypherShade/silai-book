@@ -32,15 +32,55 @@ export function statusUrl(statusToken: string): string {
   return `${env().STATUS_BASE_URL}/s?${new URLSearchParams({ t: statusToken })}`;
 }
 
+/** Letters, marks and digits of Urdu, which the Naskh fonts have. */
+const URDU = '\u0600-\u06ff';
+const hasUrdu = (text: string) => new RegExp(`[${URDU}]`).test(text);
+
 /**
- * The slip's fonts only have Latin letters. Others (e.g. Urdu) would
+ * The slip's fonts have Latin and Urdu letters. Others (e.g. emoji) would
  * print as random symbols, so they become "?".
  */
 export function printable(text: string): string {
   return text
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/[\u201c\u201d]/g, '"')
-    .replace(/[^\x20-\x7e\xa0-\xff]+/g, '?');
+    .replace(/[\u200b-\u200f\u2066-\u2069]/g, '') // invisible direction marks
+    .replace(/[^\x20-\x7e\xa0-\xff\u0600-\u06ff]+/g, '?');
+}
+
+interface Token {
+  text: string;
+  urdu: boolean;
+  /** A space comes before it. */
+  spaced: boolean;
+}
+
+/**
+ * The order in which one line's words are drawn, from left to right. pdfkit
+ * joins the letters inside an Urdu word, but would put the words themselves in
+ * English order. Exported for tests.
+ */
+export function visualOrder(words: Token[]): Token[] {
+  const rightToLeft = words.find((w) => w.urdu || /[a-z]/i.test(w.text))?.urdu ?? false;
+  // Neighbours in the same direction form a run. A number or a sign goes with the words before it.
+  const runs: { urdu: boolean; words: Token[] }[] = [];
+  for (const w of words) {
+    const last = runs.at(-1);
+    const urdu = w.urdu || (!/[a-z]/i.test(w.text) && (last?.urdu ?? rightToLeft));
+    if (last && last.urdu === urdu) last.words.push(w);
+    else runs.push({ urdu, words: [w] });
+  }
+  const drawn = runs.map((r) => (r.urdu ? r.words.reverse() : r.words));
+  return (rightToLeft ? drawn.reverse() : drawn).flat();
+}
+
+function tokens(text: string): Token[] {
+  return text
+    .trim()
+    .split(/\s+/)
+    .flatMap((word) =>
+      (word.match(new RegExp(`[${URDU}]+|[^${URDU}]+`, 'g')) ?? []).map((part, i) => ({ text: part, urdu: hasUrdu(part), spaced: i === 0 })),
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -55,6 +95,8 @@ const FONTS = {
   text: 'garamond.ttf',
   bold: 'garamond-bold.ttf',
   script: 'allison.ttf',
+  urdu: 'naskh.woff',
+  urduBold: 'naskh-bold.woff',
 } as const;
 
 /** 'Rafiq Tailors' -> ['RAFIQ', 'TAILORS']; a very short first word takes the next one along ('AL MADINA'). */
@@ -88,14 +130,59 @@ export async function createSlip(order: BookedOrder, shop: Pick<Shop, 'name' | '
     return Math.min(max, room / at1);
   };
 
+  const urduFont = (font: keyof typeof FONTS) => (font === 'bold' || font === 'name' ? 'urduBold' : 'urdu');
+  const tokenWidth = (t: Token, font: keyof typeof FONTS, size: number) =>
+    doc.font(t.urdu ? urduFont(font) : font).fontSize(size).widthOfString(t.text);
+  /** Text that may be Urdu, English or both, wrapped to `room`. Returns the y below it. Draws nothing when `dry`. */
+  const write = (text: string, font: keyof typeof FONTS, size: number, x: number, top: number, room: number, { maxLines = Infinity, dry = false } = {}) => {
+    const clean = printable(text);
+    if (!hasUrdu(clean)) {
+      doc.font(font).fontSize(size);
+      const lineHeight = doc.currentLineHeight(true);
+      const options = maxLines === Infinity ? { width: room } : { width: room, height: lineHeight * maxLines, ellipsis: true };
+      if (dry) return top + doc.heightOfString(clean, options);
+      doc.text(clean, x, top, options);
+      return doc.y;
+    }
+    const space = doc.font(font).fontSize(size).widthOfString(' ');
+    const lines: Token[][] = [[]];
+    let used = 0;
+    for (const t of tokens(clean)) {
+      const w = tokenWidth(t, font, size) + (t.spaced ? space : 0);
+      if (used > 0 && used + w > room) {
+        lines.push([]);
+        used = 0;
+      }
+      lines.at(-1)!.push(t);
+      used += w;
+    }
+    // Naskh letters reach higher and lower than Latin ones.
+    const lineHeight = size * 1.6;
+    const shown = lines.slice(0, maxLines);
+    if (!dry) {
+      shown.forEach((line, i) => {
+        let at = x;
+        for (const [n, t] of visualOrder(line).entries()) {
+          if (n > 0) at += space;
+          const w = tokenWidth(t, font, size);
+          doc.text(t.text, at, top + size * 1.05 + i * lineHeight, { baseline: 'alphabetic', lineBreak: false });
+          at += w;
+        }
+      });
+    }
+    return top + shown.length * lineHeight;
+  };
+
   // --- Shop, top left -------------------------------------------------------
-  const [first, rest] = splitShopName(shop.name);
+  const urduShop = hasUrdu(printable(shop.name));
+  const [first, rest] = urduShop ? [printable(shop.name), ''] : splitShopName(shop.name);
   const nameRoom = width * 0.52;
-  const nameSize = fit(first, 'name', 38, nameRoom);
+  const nameSize = fit(first, urduShop ? 'urduBold' : 'name', urduShop ? 26 : 38, nameRoom);
   doc.font('name').fontSize(nameSize);
   const nameWidth = Math.max(doc.widthOfString(first), rest ? 120 : 0);
   // Set on its baseline: the capitals start at the margin's top edge whatever the size.
-  doc.text(first, MARGIN - 1, 40 + (38 - nameSize) * 0.9 - 12, { lineBreak: false });
+  if (urduShop) write(first, 'name', nameSize, MARGIN, 36, nameRoom * 1.1, { maxLines: 1 });
+  else doc.text(first, MARGIN - 1, 40 + (38 - nameSize) * 0.9 - 12, { lineBreak: false });
   let y = 40 + 38 * 0.9 + 4;
   if (rest) {
     const size = fit(rest, 'title', 13, nameWidth - 34, 0.24);
@@ -135,8 +222,8 @@ export async function createSlip(order: BookedOrder, shop: Pick<Shop, 'name' | '
   // --- Customer -------------------------------------------------------------
   y = Math.max(y + 16, 122);
   caps('Order for', MARGIN, y, 7);
-  doc.font('bold').fontSize(14).text(printable(order.customer.name), MARGIN, y + 11, { width: width * 0.55 });
-  doc.font('text').fontSize(10.5).text(printable(order.customer.phone), MARGIN, doc.y + 1);
+  y = write(order.customer.name, 'bold', 14, MARGIN, y + 11, width * 0.55);
+  doc.font('text').fontSize(10.5).text(printable(order.customer.phone), MARGIN, y + 1);
   y = Math.max(doc.y, 142) + 16;
 
   // --- Pieces ---------------------------------------------------------------
@@ -161,17 +248,16 @@ export async function createSlip(order: BookedOrder, shop: Pick<Shop, 'name' | '
 
   y = tableHead(y);
   order.items.forEach((item, i) => {
-    const garment = printable(item.garmentName);
-    const note = item.fabricNote ? printable(item.fabricNote) : '';
-    const noteHeight = note ? doc.font('text').fontSize(9).heightOfString(note, { width: garmentWidth }) : 0;
+    const note = item.fabricNote ?? '';
+    const noteHeight = note ? write(note, 'text', 9, 0, 0, garmentWidth, { dry: true }) : 0;
     const height = 22 + noteHeight + (note ? 1 : 0);
     if (y + height > bottom) y = tableHead(newPage());
     doc.font('text').fontSize(10.5);
     doc.text(String(i + 1), col.no, y + 4.5, { lineBreak: false });
-    doc.text(printable(item.profileLabel ?? ''), col.who, y + 4.5, { width: col.price - col.who - 4, height: 13, ellipsis: true });
     doc.text(formatRs(item.price), col.price, y + 4.5, { width: priceWidth, align: 'right' });
-    doc.font('bold').text(garment, col.garment, y + 4.5, { width: garmentWidth, height: 13, ellipsis: true });
-    if (note) doc.font('text').fontSize(9).text(note, col.garment, y + 18.5, { width: garmentWidth });
+    write(item.profileLabel ?? '', 'text', 10.5, col.who, y + 4.5, col.price - col.who - 4, { maxLines: 1 });
+    write(item.garmentName, 'bold', 10.5, col.garment, y + 4.5, garmentWidth, { maxLines: 1 });
+    if (note) write(note, 'text', 9, col.garment, y + 18.5, garmentWidth);
     y += height;
     rule(MARGIN, y, right, y, 0.35);
   });
@@ -208,14 +294,14 @@ export async function createSlip(order: BookedOrder, shop: Pick<Shop, 'name' | '
   if (thankful) {
     const thanks = top + QR_SIZE + 10;
     doc.font('script').fontSize(46).text('Thank You', MARGIN - 2, thanks, { lineBreak: false });
-    const forChoosing = `for choosing ${printable(shop.name)}`;
+    const forChoosing = urduShop ? 'for choosing us' : `for choosing ${printable(shop.name)}`;
     const thanksSize = Math.min(7.5, fit(forChoosing.toUpperCase(), 'text', 7.5, width * 0.62, 0.16));
     caps(forChoosing, MARGIN + 8, thanks + 57, thanksSize, { lineBreak: false });
 
     // The shop's initial in running stitch, where the reference had a watermark
     doc.save().dash(3.4, { space: 2.6 }).lineWidth(0.8).lineCap('round');
     const initial = first.charAt(0);
-    doc.font('name').fontSize(86);
+    doc.font(urduShop ? 'urduBold' : 'name').fontSize(86);
     doc.text(initial, right - doc.widthOfString(initial) - 2, thanks - 34, { stroke: true, fill: false, lineBreak: false });
     doc.undash().restore();
   }
@@ -243,7 +329,7 @@ export async function createSlip(order: BookedOrder, shop: Pick<Shop, 'name' | '
       doc.path(`M${x + 5} ${textY + 12}Q${x} ${textY + 6} ${x} ${textY + 4}A5 5 0 0 1 ${x + 10} ${textY + 4}Q${x + 10} ${textY + 6} ${x + 5} ${textY + 12}Z`).fill('black');
       doc.circle(x + 5, textY + 4, 1.8).fill('white');
       doc.fillColor('black');
-      doc.font('text').fontSize(9).text(printable(shop.address), x + 16, textY, { width: right - x - 16 - (count > 1 ? 60 : 0), height: 12, ellipsis: true });
+      write(shop.address, 'text', 9, x + 16, textY, right - x - 16 - (count > 1 ? 60 : 0), { maxLines: 1 });
     }
     if (count > 1) doc.font('text').fontSize(9).text(`Page ${i + 1} of ${count}`, right - 60, textY, { width: 60, align: 'right' });
   }

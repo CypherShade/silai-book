@@ -65,6 +65,10 @@ export const registerSchema = z.object({
 });
 export type RegisterInput = z.input<typeof registerSchema>;
 
+/** POST /api/customers/:id/login: the first password of a customer the shop added. */
+export const firstPasswordSchema = z.object({ password: newPassword });
+export type FirstPasswordInput = z.input<typeof firstPasswordSchema>;
+
 export const changePasswordSchema = z
   .object({
     currentPassword: z.string().min(1, 'Enter your current password').max(72),

@@ -222,6 +222,26 @@ const SAMPLE_ORDERS: SampleOrder[] = [
   { customer: 3, items: [{ garment: 'sherwani', karigar: 0, notes: 'Golden buttons, customer to bring fabric' }], status: 'alteration_requested', bookedDaysAgo: 10, dueInDays: 12, advance: 6000, notes: 'Wedding on the 20th' },
 ];
 
+/**
+ * seed:demo only: about six weeks of finished work, so the payout, money and
+ * delivery time reports have something to show from the first minute.
+ */
+const DELIVERED_HISTORY: SampleOrder[] = Array.from({ length: 18 }, (_, i) => {
+  const garments = ['kurta', 'shalwar_kameez', 'pant', 'waistcoat', 'ladies_suit'];
+  const bookedDaysAgo = 44 - i * 2;
+  const items: SampleOrder['items'] = [{ garment: garments[i % garments.length]!, karigar: i % 2 === 0 ? 0 : 1 }];
+  if (i % 3 === 0) items.push({ garment: garments[(i + 2) % garments.length]!, karigar: i % 2 === 0 ? 1 : 0 });
+  return {
+    customer: (i % 4) as SampleOrder['customer'],
+    items,
+    status: 'delivered',
+    bookedDaysAgo,
+    // Most were ready in time; every sixth was a day late.
+    dueInDays: -bookedDaysAgo + (i % 6 === 5 ? 3 : 6),
+    advance: 1000,
+  };
+});
+
 /** Item steps after "booked" for each final status. Order-level delivered/cancelled are added separately. */
 const ITEM_PATH: Record<Status, Status[]> = {
   booked: [],
@@ -332,13 +352,14 @@ async function seedSampleOrders(
   ownerId: number,
   karigarIds: number[],
   customers: { id: number; phone: string }[],
+  samples: SampleOrder[],
 ): Promise<number> {
   const { rows: rateRows } = await db.query<{ code: string; customer_price: number; karigar_rate: number }>(
     'SELECT code, customer_price, karigar_rate FROM garment_types',
   );
   const rates = new Map(rateRows.map((r) => [r.code, r]));
 
-  for (const sample of SAMPLE_ORDERS) {
+  for (const sample of samples) {
     const customer = customers[sample.customer]!;
     const bookedOn = -sample.bookedDaysAgo;
     const items = sample.items.map((item) => {
@@ -483,7 +504,7 @@ async function seedSampleOrders(
           capacity = GREATEST(day_capacity.capacity, EXCLUDED.booked_pieces)
   `);
 
-  return SAMPLE_ORDERS.length;
+  return samples.length;
 }
 
 // ---------------------------------------------------------------------------
@@ -526,7 +547,7 @@ async function main(): Promise<void> {
     let created = 0;
     if (rows[0]!.n === 0) {
       const { rows: shopRows } = await db.query<{ name: string }>('SELECT name FROM shop WHERE id = 1');
-      created = await seedSampleOrders(db, shopRows[0]!.name, ownerId, karigarIds, customers);
+      created = await seedSampleOrders(db, shopRows[0]!.name, ownerId, karigarIds, customers, demo ? [...DELIVERED_HISTORY, ...SAMPLE_ORDERS] : SAMPLE_ORDERS);
     }
 
     await db.query('COMMIT');

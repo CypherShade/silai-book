@@ -391,12 +391,18 @@ function isPgUniqueViolation(err: unknown, constraint: string): boolean {
  * A replay must be the same order: same customer, due date, pieces and total.
  * Anything else means the client reused a key for a new order by mistake.
  */
+/** Garments and prices in a fixed order, so two orders can be compared. */
+function pieceList(items: { garmentCode: string; price: number }[]): string {
+  return items.map((i) => `${i.garmentCode} ${i.price}`).sort().join();
+}
+
 function checkReplay(order: BookedOrder, input: CreateOrderData): BookedOrder {
   const same =
     order.customer.id === input.customerId &&
     order.dueDate === input.dueDate &&
     order.pieces === input.items.length &&
-    order.total === orderTotal(input.items);
+    order.total === orderTotal(input.items) &&
+    pieceList(order.items) === pieceList(input.items);
   if (!same) {
     throw AppError.unprocessable(
       'IDEMPOTENCY_KEY_REUSED',

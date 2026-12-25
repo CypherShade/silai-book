@@ -7,13 +7,13 @@
 
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import Button from '@/components/ui/Button';
 import GarmentIcon from '@/components/ui/GarmentIcon';
 import MeasurementForm, { type GarmentOption, type MeasurementFormMode } from '@/components/measurements/MeasurementForm';
 import Icon from '@/components/ui/Icon';
 import { formatDate } from '@/lib/format';
+import { useRefresh } from '@/lib/useRefresh';
 import { formatMeasurement, type MeasurementProfile } from '@/lib/validators/garments';
 
 interface Props {
@@ -52,7 +52,7 @@ function Values({ profile }: { profile: MeasurementProfile }) {
 }
 
 export default function MeasurementProfiles({ customerId, profiles, garmentTypes, emptyText }: Props) {
-  const router = useRouter();
+  const { refresh } = useRefresh();
   const [mode, setMode] = useState<MeasurementFormMode | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
 
@@ -71,7 +71,7 @@ export default function MeasurementProfiles({ customerId, profiles, garmentTypes
     const what = mode?.kind === 'edit' ? 'corrected' : 'saved';
     setMode(null);
     setSaved(`${profile.garmentName} for ${profile.label} ${what}.`);
-    router.refresh();
+    refresh();
   }
 
   return (

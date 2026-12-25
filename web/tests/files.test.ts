@@ -92,7 +92,7 @@ vi.mock('@/server/services/booking', () => ({
 import { POST as uploadRoute } from '@/app/api/orders/[id]/items/[itemId]/photos/route';
 import { DELETE as deleteRoute } from '@/app/api/photos/[id]/route';
 import { GET as slipRoute } from '@/app/api/orders/[id]/slip/route';
-import { printable, splitShopName, statusUrl } from '@/server/services/pdf';
+import { printable, splitShopName, statusUrl, visualOrder } from '@/server/services/pdf';
 import { resetRateLimits } from '@/server/http/rateLimit';
 import { SESSION_COOKIE, signSession } from '@/server/auth/jwt';
 import type { SessionUser } from '@/lib/validators/auth';
@@ -242,6 +242,18 @@ describe('GET /api/orders/:id/slip', () => {
   });
 
   it('replaces letters the PDF font does not have', () => {
-    expect(printable('Ali’s café احمد')).toBe("Ali's café ?");
+    expect(printable('Ali’s café 裁')).toBe("Ali's café ?");
+    expect(printable('محمد علی')).toBe('محمد علی');
+  });
+
+  it('draws Urdu words from right to left, and English inside them from left to right', () => {
+    const order = (text: string) =>
+      visualOrder(text.split(' ').map((t) => ({ text: t, urdu: /[\u0600-\u06ff]/.test(t), spaced: true })))
+        .map((t) => t.text)
+        .join(' ');
+    expect(order('Ali Raza')).toBe('Ali Raza');
+    expect(order('محمد علی')).toBe('علی محمد');
+    expect(order('Shop محمد علی')).toBe('Shop علی محمد');
+    expect(order('سفید cotton suit 5 گز')).toBe('گز cotton suit 5 سفید');
   });
 });

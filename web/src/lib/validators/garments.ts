@@ -16,6 +16,7 @@
 // No server-only imports here: this file is bundled for the browser too.
 
 import { z } from 'zod';
+import { MAX_ID } from '@/lib/validators/id';
 import { garmentCodeSchema, type FieldDefinition } from '@/lib/validators/shop';
 
 // ---------------------------------------------------------------------------
@@ -238,7 +239,8 @@ export interface ProfileFormValues {
 export const profileIdSchema = z.coerce
   .number({ error: 'Profile id must be a number' })
   .int('Profile id must be a whole number')
-  .positive('Profile id must be a whole number');
+  .positive('Profile id must be a whole number')
+  .max(MAX_ID, 'Profile id is too large');
 
 /** ?garment= on GET /api/customers/:id/profiles. Empty means every garment. */
 export const profileGarmentFilterSchema = z.union([z.literal(''), garmentCodeSchema]);

@@ -5,6 +5,7 @@
 // No server-only imports here: this file is bundled for the browser too.
 
 import { z } from 'zod';
+import { MAX_ID } from '@/lib/validators/id';
 import { phoneSchema, registerSchema } from '@/lib/validators/auth';
 
 const name = z.string().trim().min(2, 'Enter the karigar name').max(80, 'Name is too long');
@@ -32,11 +33,12 @@ export type UpdateProfileData = z.output<typeof updateProfileSchema>;
 export const karigarIdSchema = z.coerce
   .number({ error: 'Karigar id must be a number' })
   .int('Karigar id must be a whole number')
-  .positive('Karigar id must be a whole number');
+  .positive('Karigar id must be a whole number')
+  .max(MAX_ID, 'Karigar id is too large');
 
 /** PATCH /api/orders/:id/items/:itemId/karigar. null takes the piece back. */
 export const assignKarigarSchema = z.object({
-  karigarId: z.number({ error: 'Choose a karigar' }).int().positive('Choose a karigar').nullable(),
+  karigarId: z.number({ error: 'Choose a karigar' }).int().positive('Choose a karigar').max(MAX_ID, 'Choose a karigar').nullable(),
 });
 export type AssignKarigarInput = z.input<typeof assignKarigarSchema>;
 

@@ -84,3 +84,22 @@ export async function changePassword(userId: number, currentPassword: string, ne
     userId,
   ]);
 }
+
+/**
+ * Gives a customer the shop added (walk-in) their first password, so they can
+ * log in with the phone number on file. Only the owner may do this, and only
+ * once: an existing password is never replaced.
+ */
+export async function createCustomerLogin(customerId: number, password: string): Promise<PublicUser> {
+  const { rows } = await db.query<UserRow>(
+    `UPDATE users SET password_hash = $1
+      WHERE id = $2 AND role = 'customer' AND is_active AND password_hash IS NULL
+      RETURNING id, name, phone, role`,
+    [await bcrypt.hash(password, BCRYPT_ROUNDS), customerId],
+  );
+  if (rows[0]) return toPublic(rows[0]);
+
+  const { rows: found } = await db.query<{ is_active: boolean }>(`SELECT is_active FROM users WHERE id = $1 AND role = 'customer'`, [customerId]);
+  if (!found[0]) throw AppError.notFound('Customer not found', 'CUSTOMER_NOT_FOUND');
+  throw AppError.conflict('HAS_LOGIN', found[0].is_active ? 'This customer can already log in' : 'This account is switched off');
+}

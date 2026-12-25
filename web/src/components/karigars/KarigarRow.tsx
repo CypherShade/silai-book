@@ -8,19 +8,19 @@
 
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import Button from '@/components/ui/Button';
 import Initials from '@/components/ui/Initials';
 import KarigarForm from '@/components/karigars/KarigarForm';
 import { api, errorMessage } from '@/lib/apiClient';
+import { useRefresh } from '@/lib/useRefresh';
 import { formatRs } from '@/lib/format';
 import type { Karigar } from '@/lib/validators/karigar';
 
 const STAT = 'flex flex-col justify-center rounded-2xl px-4 py-3';
 
 export default function KarigarRow({ karigar, earned = 0 }: { karigar: Karigar; earned?: number }) {
-  const router = useRouter();
+  const { refresh, refreshing } = useRefresh();
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,7 +30,7 @@ export default function KarigarRow({ karigar, earned = 0 }: { karigar: Karigar; 
     setError(null);
     try {
       await api.patch(`/karigars/${karigar.id}`, { isActive: !karigar.isActive });
-      router.refresh();
+      refresh();
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -46,7 +46,7 @@ export default function KarigarRow({ karigar, earned = 0 }: { karigar: Karigar; 
       <Button
         size="sm"
         variant="secondary"
-        loading={saving}
+        loading={saving || refreshing}
         onClick={toggleActive}
         aria-label={`${karigar.isActive ? 'Switch off' : 'Switch on'} ${karigar.name}`}
       >

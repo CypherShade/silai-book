@@ -1,182 +1,100 @@
 <a id="readme-top"></a>
 
-<!-- PROJECT SHIELDS -->
-[![CI][ci-shield]][ci-url]
-[![Contributors][contributors-shield]][contributors-url]
-[![Forks][forks-shield]][forks-url]
-[![Stargazers][stars-shield]][stars-url]
-[![Issues][issues-shield]][issues-url]
-[![Pull Requests][prs-shield]][prs-url]
-[![Last Commit][last-commit-shield]][last-commit-url]
-
-
-
-<!-- PROJECT LOGO -->
-<br />
 <div align="center">
-  <a href="https://github.com/CypherShade/silai-book">
-    <img src="docs/images/logo.png" alt="SilaiBook logo" width="120" height="120">
-  </a>
 
-  <h1 align="center">SilaiBook</h1>
+<img src="docs/images/banner.jpg" alt="SilaiBook. Cut to fit, ready on time" width="100%">
 
-  <p align="center">
-    <b>Darzi order and measurement tracker</b>
-    <br />
-    Every customer's measurements, saved. Every suit, tracked from cutting to delivery. No more paper registers.
-    <br />
-    <br />
-    <a href="#usage"><strong>Explore the docs »</strong></a>
-    <br />
-    <br />
-    <a href="#getting-started">Quick Start</a>
-    &middot;
-    <a href="https://github.com/CypherShade/silai-book/issues/new?labels=bug">Report Bug</a>
-    &middot;
-    <a href="https://github.com/CypherShade/silai-book/issues/new?labels=enhancement">Request Feature</a>
-  </p>
+<br><br>
+
+[![CI](https://img.shields.io/github/actions/workflow/status/CypherShade/silai-book/ci.yml?branch=main&style=flat-square&label=CI&labelColor=2a2033)](https://github.com/CypherShade/silai-book/actions/workflows/ci.yml)
+[![Last commit](https://img.shields.io/github/last-commit/CypherShade/silai-book?style=flat-square&labelColor=2a2033&color=f07f2d)](https://github.com/CypherShade/silai-book/commits/main)
+[![Contributors](https://img.shields.io/github/contributors/CypherShade/silai-book?style=flat-square&labelColor=2a2033&color=6a5876)](https://github.com/CypherShade/silai-book/graphs/contributors)
+
+**[See it](#see-it)** · **[Features](#features)** · **[Run it](#run-it-in-3-steps)** · **[How it works](#how-it-works)** · **[API](#api-reference)** · **[Team](#team)**
+
 </div>
 
+<br>
 
+> *"Bhai, mera suit ready hai?"*
+>
+> Every darzi hears it all day. The answer is in a paper register, somewhere under the cloth. **SilaiBook puts it on the customer's phone.**
 
-<!-- TABLE OF CONTENTS -->
-<details>
-  <summary><b>Table of Contents</b></summary>
-  <ol>
-    <li>
-      <a href="#about-the-project">About The Project</a>
-      <ul>
-        <li><a href="#the-problem">The Problem</a></li>
-        <li><a href="#features">Features</a></li>
-        <li><a href="#built-with">Built With</a></li>
-        <li><a href="#architecture">Architecture</a></li>
-        <li><a href="#project-structure">Project Structure</a></li>
-      </ul>
-    </li>
-    <li>
-      <a href="#getting-started">Getting Started</a>
-      <ul>
-        <li><a href="#prerequisites">Prerequisites</a></li>
-        <li><a href="#installation">Installation</a></li>
-        <li><a href="#environment-variables">Environment Variables</a></li>
-        <li><a href="#test-accounts">Test Accounts</a></li>
-      </ul>
-    </li>
-    <li>
-      <a href="#usage">Usage</a>
-      <ul>
-        <li><a href="#developer-guide">Developer Guide</a></li>
-        <li><a href="#scripts">Scripts</a></li>
-        <li><a href="#docker">Docker</a></li>
-      </ul>
-    </li>
-    <li><a href="#api-reference">API Reference</a></li>
-    <li><a href="#database">Database</a></li>
-    <li><a href="#order-workflow">Order Workflow</a></li>
-    <li><a href="#security">Security</a></li>
-    <li><a href="#testing">Testing</a></li>
-    <li><a href="#deployment">Deployment</a></li>
-    <li><a href="#troubleshooting">Troubleshooting</a></li>
-    <li><a href="#roadmap">Roadmap</a></li>
-    <li><a href="#contributing">Contributing</a></li>
-    <li><a href="#course-concept-coverage">Course Concept Coverage</a></li>
-    <li><a href="#team">Team</a></li>
-    <li><a href="#license">License</a></li>
-    <li><a href="#contact">Contact</a></li>
-    <li><a href="#acknowledgments">Acknowledgments</a></li>
-  </ol>
-</details>
+SilaiBook is a full-stack Next.js app that runs a tailor shop: it saves each customer's measurements, never books more suits than the shop can stitch, follows every piece from cutting to delivery, and works out what each karigar has earned.
 
+<img src="docs/images/journey.jpg" alt="Five steps: booked, cutting, stitching, ready, delivered" width="100%">
 
-
-<!-- ABOUT THE PROJECT -->
-## About The Project
-
-<!-- Add a screenshot at docs/images/screenshot.png and uncomment:
-[![SilaiBook Screenshot][product-screenshot]](https://github.com/CypherShade/silai-book)
--->
-
-SilaiBook is a full-stack **Next.js** app for neighbourhood tailor shops (darzi) in Pakistan. It replaces the paper *naap* register and the "is my suit ready?" phone calls with:
-
-* saved measurement profiles for every customer and every garment type
-* order booking that never goes over the shop's daily stitching capacity
-* a workflow that moves each piece from **Booked → Cutting → Stitching → Ready → Delivered**
-* a QR code on every order slip that lets the customer check status from their phone
-* karigar (craftsman) piece-rate payouts and shop reports
-
-It is the semester project for the **Advanced Web Technologies** course (BS Computer Science, COMSATS University Islamabad). The frontend and the REST API live in one Next.js codebase, and **every team member builds both the frontend and the backend of their own modules**.
-
-### The Problem
-
-| Today, on paper | With SilaiBook |
-| --- | --- |
-| Measurements written in a register; customers lose their slips | Measurement profiles saved per customer and garment, with history |
-| Shops overbook before Eid, then miss delivery dates | Daily capacity enforced inside a database transaction |
-| Customers visit 3–4 times to ask if the suit is ready | QR status page + "ready" SMS notice |
-| Karigar pay counted from memory, causing disputes | Payout recorded automatically for every delivered piece |
-| No idea which days or garments are busiest | Reports: load per day, revenue, turnaround, payouts |
-
-### Features
+## See it
 
 <table>
 <tr>
-<td valign="top" width="50%">
-
-**👤 Customer**
-- Register and log in
-- View and manage own measurement profiles
-- Track own orders and their status
-- Check status without logging in, by scanning the QR code on the slip
-
-**🪡 Karigar**
-- "My pieces" mobile view: assigned items, measurements, design photos, due dates
-- Move own items through Cutting → Stitching → Ready
-
-</td>
-<td valign="top" width="50%">
-
-**🏪 Shop Owner**
-- Dashboard: due today, overdue, ready but not collected, counts per status
-- Shop settings: daily capacity, garment types, prices, karigar rates, closed dates (the pre-Eid "booking band")
-- Customers: search, walk-ins, order history, balance due
-- Measurement profiles per garment type (shalwar kameez, kurta, waistcoat, pant, ladies' suit, sherwani)
-- Order booking with multiple items, design photos, capacity-checked due dates and advance payment
-- Kanban board, order detail with history, photos and payments
-- Karigar accounts and assignment
-- Printable order slip PDF with QR code
-- Reports with charts and CSV export
-
-</td>
+<td width="50%" valign="top"><img src="docs/images/board.jpg" alt="The board, grouped by due date"><br><b>The board.</b> Late work is on top. One button moves a piece to its next step.</td>
+<td width="50%" valign="top"><img src="docs/images/neworder.jpg" alt="The new order page with a calendar"><br><b>New order.</b> The calendar shows how many pieces each day can still take.</td>
+</tr>
+<tr>
+<td valign="top"><img src="docs/images/order.jpg" alt="An order with its next step, balance and history"><br><b>One order.</b> Next step, balance, measurements and history on one screen.</td>
+<td valign="top"><img src="docs/images/reports.jpg" alt="Reports with charts"><br><b>Reports.</b> Busy days, money in, money still to collect, karigar pay.</td>
 </tr>
 </table>
 
-**⚙️ Platform**
-- JWT in an `httpOnly` cookie, 3 roles, ownership checks, route protection in `middleware.ts`
-- Order state machine with valid and invalid transitions
-- Event-driven side effects (`EventEmitter`): audit log, SMS outbox, karigar payouts
-- Streamed PDF and CSV exports
-- Separate status lookup service built on Node's native `http` module
-- Rate limiting, Zod validation, parameterized SQL, origin check, CSP and security headers
-- Dockerized development and deployment, CI on every pull request
+### In the karigar's hand, and the customer's pocket
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+<img src="docs/images/phones.jpg" alt="A darzi in his shop beside the karigar and customer phone screens" width="100%">
 
+The karigar opens a piece and sees the sizes and one big button. The customer sees where the suit is and what is left to pay.
 
+### The slip that answers the phone
 
-### Built With
+<table>
+<tr>
+<td width="42%"><img src="docs/images/slip.jpg" alt="A printed order slip with a QR code"></td>
+<td width="58%" valign="top"><br><b>Printed at booking, in the shop's own name.</b><br><br>The customer scans the QR code and sees the order: no app, no login, no phone call.<br><br>📏 &nbsp;Every piece, and who it is for<br>📅 &nbsp;The due date, big and clear<br>💰 &nbsp;Total, advance and balance<br>🇵🇰 &nbsp;Urdu names print properly</td>
+</tr>
+</table>
 
-[![Next][Next.js]][Next-url]
-[![React][React.js]][React-url]
-[![TypeScript][TypeScript]][TypeScript-url]
-[![Redux][Redux]][Redux-url]
-[![Tailwind][Tailwind]][Tailwind-url]
-[![Node][Node.js]][Node-url]
-[![PostgreSQL][PostgreSQL]][PostgreSQL-url]
-[![Neon][Neon]][Neon-url]
-[![Docker][Docker]][Docker-url]
-[![Cloudinary][Cloudinary]][Cloudinary-url]
-[![GitHub Actions][GHA]][GHA-url]
-[![Vitest][Vitest]][Vitest-url]
+## Why a darzi needs it
+
+| 📒 Today, on paper | 🧵 With SilaiBook |
+| --- | --- |
+| Measurements written in a register; customers lose their slips | Measurement profiles saved per customer and garment, with history |
+| Shops overbook before Eid, then miss delivery dates | Daily capacity enforced inside a database transaction |
+| Customers visit 3–4 times to ask if the suit is ready | A QR code on the slip shows the status any time |
+| Karigar pay counted from memory, causing disputes | Payout recorded automatically for every delivered piece |
+| No idea which days or garments are busiest | Reports: load per day, revenue, turnaround, payouts |
+
+## Features
+
+| 🏪 Shop owner | 🪡 Karigar | 👤 Customer |
+| --- | --- | --- |
+| Today page: late, due and ready orders | Own work list, made for a phone | Own orders with a progress line |
+| Booking with capacity-checked due dates | Sizes and design photos for each piece | Own measurements, with history |
+| Board with one-tap next steps | Cutting, Stitching and Ready in one tap | Balance left to pay |
+| Payments, slips with a QR code, CSV files | Edit own name, phone and password | Create or change own login |
+| Karigars, piece rates and monthly pay | | Follow an order by QR, without logging in |
+
+**Under the hood:** role-based access on every route, a state machine for every piece, row locks that stop overbooking, retry-safe booking, streamed PDF and CSV files, and Urdu names on printed slips.
+
+<p align="center"><img src="docs/images/stitch.svg" alt="" width="100%"></p>
+
+## Built with
+
+<p align="center">
+<img src="https://img.shields.io/badge/Next.js_15-000000?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 15">
+<img src="https://img.shields.io/badge/React_19-20232A?style=flat-square&logo=react&logoColor=61DAFB" alt="React 19">
+<img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
+<img src="https://img.shields.io/badge/Redux_Toolkit-764ABC?style=flat-square&logo=redux&logoColor=white" alt="Redux Toolkit">
+<img src="https://img.shields.io/badge/Tailwind_CSS_4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4">
+<img src="https://img.shields.io/badge/Node.js-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js">
+<img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL">
+<img src="https://img.shields.io/badge/Neon-00E599?style=flat-square&logo=neon&logoColor=black" alt="Neon">
+<img src="https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker">
+<img src="https://img.shields.io/badge/Cloudinary-3448C5?style=flat-square&logo=cloudinary&logoColor=white" alt="Cloudinary">
+<img src="https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white" alt="GitHub Actions">
+<img src="https://img.shields.io/badge/Vitest-6E9F18?style=flat-square&logo=vitest&logoColor=white" alt="Vitest">
+</p>
+
+<details>
+<summary>What each one does</summary>
 
 | Layer | Technology |
 | --- | --- |
@@ -191,11 +109,117 @@ It is the semester project for the **Advanced Web Technologies** course (BS Comp
 | **Testing** | Vitest, Postman, Playwright (optional) |
 | **Hosting** | Render or Railway (Docker) for `web` and `status-lookup`, Neon, Cloudinary |
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+</details>
 
+## Run it in 3 steps
 
+You need [Git](https://git-scm.com/), [Docker Desktop](https://www.docker.com/products/docker-desktop/), a [Neon](https://neon.tech) database link and a [Cloudinary](https://cloudinary.com) link.
 
-### Architecture
+```sh
+# 1. Get the code
+git clone https://github.com/CypherShade/silai-book.git && cd silai-book
+
+# 2. Make your settings file, then fill in DATABASE_URL, JWT_SECRET and CLOUDINARY_URL
+cp .env.example .env
+
+# 3. Start everything
+docker compose up --build
+```
+
+Open **http://localhost:3000**. The status page for QR codes runs on http://localhost:4002.
+
+**Try all three roles** (test database only):
+
+| Role | Phone | Password |
+| --- | --- | --- |
+| Owner | `03000000001` | `owner123` |
+| Karigar | `03000000002` | `karigar123` |
+| Customer | `03000000003` | `customer123` |
+
+<details>
+<summary>First time with an empty database</summary>
+
+```sh
+docker compose exec web npm run migrate     # create the tables
+docker compose exec web npm run seed        # load the test accounts and sample orders
+```
+
+The team's shared `dev` database is already set up. Agree in the group before you run these on it.
+
+</details>
+
+<details>
+<summary>Every setting in <code>.env</code></summary>
+
+| Variable | Example | Description |
+| --- | --- | --- |
+| `NODE_ENV` | `development` | `development` / `production` / `test` |
+| `DATABASE_URL` | `postgresql://user:pass@ep-xxx-pooler.region.aws.neon.tech/silaibook?sslmode=require` | Neon **pooled** connection string (`dev` branch for development) |
+| `JWT_SECRET` | `a-long-random-string` | Secret for signing tokens (at least 32 characters) |
+| `JWT_EXPIRES_IN` | `1d` | Token lifetime |
+| `APP_ORIGIN` | `http://localhost:3000` | The only origin allowed to call state-changing `/api` routes |
+| `CLOUDINARY_URL` | `cloudinary://key:secret@cloud-name` | Photo storage |
+| `STATUS_PORT` | `4002` | Status lookup service port |
+| `STATUS_BASE_URL` | `http://localhost:4002` | Used in the QR code on order slips |
+| `TRUST_PROXY` | `true` | Only when deployed behind Render/Railway: rate limits read the client IP from the proxy's (last) `X-Forwarded-For` entry. Leave empty locally. |
+| `CLIENT_IP_HEADER` | `x-real-ip` | Optional, status service only: a header the host sets to the real client IP. Used only with `TRUST_PROXY=true`. |
+| `LOG_DIR` | `/app/logs` | Where log files are written (Docker volume) |
+| `WATCHPACK_POLLING` | `true` | Only if hot reload doesn't work in Docker on Windows |
+
+> [!IMPORTANT]
+> `.env` is in `.gitignore`. Only `.env.example`, with empty values, is committed. None of these variables start with `NEXT_PUBLIC_`, so none of them are ever sent to the browser.
+
+</details>
+
+<details>
+<summary>Scripts and Docker commands</summary>
+
+| Script | Does |
+| --- | --- |
+| `npm run dev` | Next.js dev server on port 3000 (used by Docker Compose) |
+| `npm run build` | Production build (`standalone` output) |
+| `npm start` | Start the production build |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm test` | Vitest |
+| `npm run migrate` | Apply pending migrations |
+| `npm run migrate:down` | Roll back the last migration |
+| `npm run migrate:create -- <name>` | New timestamped migration file |
+| `npm run seed` | Load test data (**dev branch only**) |
+| `npm run seed:demo` | Load clean demo data (**main branch, Owais only**) |
+
+| Command | Does |
+| --- | --- |
+| `docker compose up --build` | First run, or after changing `package.json` |
+| `docker compose up` | Daily start (code reloads on save) |
+| `docker compose logs -f web` | Follow app logs |
+| `docker compose exec web sh` | Shell inside the app container |
+| `docker compose down` | Stop (keeps the logs volume) |
+| `docker compose down -v` | ⚠️ Stop **and delete** volumes |
+
+</details>
+
+<details>
+<summary>Something not working?</summary>
+
+| Problem | Fix |
+| --- | --- |
+| First request takes a few seconds | Neon's free tier sleeps when idle. Normal. |
+| `too many connections` | Use the **pooled** string (`-pooler` in host). Pool `max` is 5. |
+| Saved changes don't appear | Set `WATCHPACK_POLLING=true` in `.env` (Windows), or keep the repo inside WSL. |
+| `Module not found` after adding a package | `docker compose build web` |
+| `pdfkit` font file not found | Check `serverExternalPackages: ['pdfkit']` in `next.config.ts`. |
+| `server-only` build error | A client component imported something from `src/server`. Call the API instead. |
+| 403 on every POST | `APP_ORIGIN` must exactly match the URL in the browser, including the port. |
+| Redirected to login | Cookie expired or missing. Log in again. |
+| `relation does not exist` | A migration has not run on `dev`. Ask in the group before running `npm run migrate`. |
+| Photo upload fails | Check `CLOUDINARY_URL`; images only, max 3 MB. |
+
+</details>
+
+<p align="center"><img src="docs/images/stitch.svg" alt="" width="100%"></p>
+
+## How it works
 
 ```mermaid
 flowchart LR
@@ -242,14 +266,78 @@ Both paths share one service layer in `src/server/services`, so every business r
 > [!NOTE]
 > `status-lookup` is a separate lightweight service, not a full microservices architecture, because it shares the same database.
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+### The life of a suit
 
+Each piece moves on its own. The order is ready when every piece is ready.
 
-
-### Project Structure
+```mermaid
+stateDiagram-v2
+    [*] --> Booked
+    Booked --> Cutting: karigar / owner
+    Cutting --> Stitching: karigar / owner
+    Stitching --> Ready: karigar / owner
+    Ready --> AlterationRequested: owner
+    AlterationRequested --> Stitching: karigar / owner
+    Ready --> Delivered: owner (balance paid)
+    Booked --> Cancelled: owner / customer
+    Delivered --> [*]
+    Cancelled --> [*]
+```
 
 <details>
-<summary>Expand the full file tree (with module owners)</summary>
+<summary>Moves that are refused, and what happens after each move</summary>
+
+| Invalid move (examples) | Response |
+| --- | --- |
+| Booked → Ready (skipping work) | `422 Unprocessable Entity` |
+| Cutting → Cancelled (fabric already cut) | `422` |
+| Delivered / Cancelled → anything | `422` |
+| Karigar moving someone else's item | `403 Forbidden` |
+| Ready → Delivered with balance due | `422` |
+
+**Events fired on transitions** (`src/server/events/orderEvents.ts`, a Node `EventEmitter`):
+
+| Event | Listener does |
+| --- | --- |
+| `order.statusChanged` | Appends to the audit log |
+| `order.ready` | Queues an SMS in `sms_outbox` ("Your suit SB-1042 is ready") |
+| `order.delivered` | Writes `karigar_payouts` rows |
+
+</details>
+
+### No overbooking
+
+Two people take the last place at the same moment. The second one waits for the first, sees that the day is full, and gets a clear message.
+
+<details>
+<summary>The SQL behind it</summary>
+
+```sql
+BEGIN;
+INSERT INTO day_capacity (date, capacity, booked_pieces)
+VALUES ($1, (SELECT daily_capacity FROM shop), 0)
+ON CONFLICT (date) DO NOTHING;
+
+SELECT capacity, booked_pieces FROM day_capacity WHERE date = $1 FOR UPDATE;
+-- if booked_pieces + $2 > capacity → ROLLBACK, respond 409
+
+UPDATE day_capacity SET booked_pieces = booked_pieces + $2 WHERE date = $1;
+INSERT INTO orders (...) VALUES (...) RETURNING id;
+INSERT INTO order_items (...) VALUES (...);
+INSERT INTO payments (order_id, amount, method, kind) VALUES ($3, $4, $5, 'advance');
+COMMIT;
+```
+
+Two people booking the last slot at the same moment: the second request waits on the row lock, sees the day is full, and gets **409 Conflict**.
+
+</details>
+
+<p align="center"><img src="docs/images/stitch.svg" alt="" width="100%"></p>
+
+## Look inside
+
+<details>
+<summary><b>Project structure, with module owners</b></summary>
 
 ```
 silai-book/
@@ -296,7 +384,8 @@ silai-book/
 │       │   ├── customer/
 │       │   │   ├── layout.tsx            [A]
 │       │   │   ├── orders/page.tsx       [B]
-│       │   │   └── measurements/page.tsx [B]
+│       │   │   ├── measurements/page.tsx [B]
+│       │   │   └── account/page.tsx      [A]
 │       │   └── api/                      Route Handlers = REST API
 │       │       ├── health/route.ts       [A]
 │       │       ├── auth/                 [A]  login, register, logout, me, password
@@ -304,7 +393,7 @@ silai-book/
 │       │       ├── garment-types/        [A]
 │       │       ├── closed-dates/         [A]
 │       │       ├── dashboard/route.ts    [A]
-│       │       ├── customers/            [B]  incl. [id]/profiles
+│       │       ├── customers/            [B]  incl. [id]/profiles, [id]/login
 │       │       ├── profiles/[id]/route.ts  [B]
 │       │       ├── capacity/route.ts     [B]
 │       │       ├── orders/route.ts       [B]  create + list
@@ -357,349 +446,12 @@ silai-book/
     └── server.js                         [A]  http.createServer + URL
 ```
 
-</details>
-
-`[A]` Owais · `[B]` Maimoona · `[C]` Tehreem. A module's pages and its Route Handlers belong to the same member. See [Team](#team).
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- GETTING STARTED -->
-## Getting Started
-
-Follow these steps to get a local copy of SilaiBook running with Docker.
-
-### Prerequisites
-
-| Tool | Why |
-| --- | --- |
-| [Git](https://git-scm.com/) | Clone and branch |
-| [Docker Desktop](https://www.docker.com/products/docker-desktop/) | Runs `web` and `status-lookup` with the same Node version for everyone |
-| [Node.js LTS](https://nodejs.org/) | Optional: for running scripts and your editor's TypeScript support outside Docker |
-| Neon `dev` connection string | Ask Owais. Never commit it. |
-| Cloudinary URL | Ask Tehreem. Never commit it. |
-
-### Installation
-
-1. Clone the repo
-   ```sh
-   git clone https://github.com/CypherShade/silai-book.git
-   cd silai-book
-   ```
-2. Create your environment file and fill in `DATABASE_URL`, `JWT_SECRET` and `CLOUDINARY_URL` (see [Environment Variables](#environment-variables))
-   ```sh
-   cp .env.example .env
-   ```
-3. Build and start everything
-   ```sh
-   docker compose up --build
-   ```
-
-   | Service | URL |
-   | --- | --- |
-   | SilaiBook (pages + API) | http://localhost:3000 |
-   | API health check | http://localhost:3000/api/health |
-   | Status lookup | http://localhost:4002/health |
-
-   Code changes reload automatically. On Windows, if they don't, set `WATCHPACK_POLLING=true` in `.env`.
-4. Database setup (**only when told to**). The shared `dev` database is created, migrated and seeded by Owais. Do not run these unless the team agreed in the group first:
-   ```sh
-   docker compose exec web npm run migrate     # apply new migrations
-   docker compose exec web npm run seed        # load test data (dev only)
-   ```
-5. Editor support (optional)
-   ```sh
-   cd web && npm install    # gives your editor the types; the app itself runs in Docker
-   ```
-
-### Environment Variables
-
-One `.env` file at the repo root, used by both containers.
-
-| Variable | Example | Description |
-| --- | --- | --- |
-| `NODE_ENV` | `development` | `development` / `production` / `test` |
-| `DATABASE_URL` | `postgresql://user:pass@ep-xxx-pooler.region.aws.neon.tech/silaibook?sslmode=require` | Neon **pooled** connection string (`dev` branch for development) |
-| `JWT_SECRET` | `a-long-random-string` | Secret for signing tokens (at least 32 characters) |
-| `JWT_EXPIRES_IN` | `1d` | Token lifetime |
-| `APP_ORIGIN` | `http://localhost:3000` | The only origin allowed to call state-changing `/api` routes |
-| `CLOUDINARY_URL` | `cloudinary://key:secret@cloud-name` | Photo storage |
-| `STATUS_PORT` | `4002` | Status lookup service port |
-| `STATUS_BASE_URL` | `http://localhost:4002` | Used in the QR code on order slips |
-| `TRUST_PROXY` | `true` | Only when deployed behind Render/Railway: rate limits read the client IP from the proxy's (last) `X-Forwarded-For` entry. Leave empty locally. |
-| `CLIENT_IP_HEADER` | `x-real-ip` | Optional, status service only: a header the host sets to the real client IP. Used only with `TRUST_PROXY=true`. |
-| `LOG_DIR` | `/app/logs` | Where log files are written (Docker volume) |
-| `WATCHPACK_POLLING` | `true` | Only if hot reload doesn't work in Docker on Windows |
-
-> [!IMPORTANT]
-> `.env` is in `.gitignore`. Only `.env.example`, with empty values, is committed. None of these variables start with `NEXT_PUBLIC_`, so none of them are ever sent to the browser.
-
-### Test Accounts
-
-Available on the `dev` database after seeding:
-
-| Role | Phone | Password |
-| --- | --- | --- |
-| Owner | `03000000001` | `owner123` |
-| Karigar | `03000000002` | `karigar123` |
-| Customer | `03000000003` | `customer123` |
-
-> [!WARNING]
-> These exist only on the `dev` branch. Change them before any public demo.
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- USAGE -->
-## Usage
-
-### Developer Guide
-
-Every module follows the same three layers. Build them in this order.
-
-**1. Service: SQL and business rules (`src/server/services`)**
-
-```ts
-// src/server/services/customers.ts
-import 'server-only';
-import { db } from '@/server/db';
-
-export async function searchCustomers(q: string) {
-  const { rows } = await db.query(
-    `SELECT id, name, phone FROM users
-      WHERE role = 'customer' AND (name ILIKE $1 OR phone LIKE $1)
-      ORDER BY name LIMIT 20`,
-    [`%${q}%`]
-  );
-  return rows;
-}
-```
-
-**2. Route Handler: the REST endpoint (`src/app/api`)**
-
-```ts
-// src/app/api/customers/route.ts
-import { withHandler } from '@/server/http/handler';
-import { searchCustomers } from '@/server/services/customers';
-
-export const runtime = 'nodejs';
-
-export const GET = withHandler({ roles: ['owner'] }, async ({ req }) => {
-  const q = req.nextUrl.searchParams.get('search') ?? '';
-  return Response.json(await searchCustomers(q));
-});
-```
-
-`withHandler()` is the project's Express-style middleware chain. It runs the rate limit, checks the JWT and role (401 / 403), validates the body with the Zod `schema` you pass (400), and turns any thrown `AppError` or Postgres error into a clean JSON response.
-
-**3. Page: the UI (`src/app`)**
-
-```tsx
-// src/app/owner/customers/page.tsx  (Server Component: reads directly)
-import { searchCustomers } from '@/server/services/customers';
-import CustomerSearch from '@/components/customers/CustomerSearch';
-
-export default async function CustomersPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const { q = '' } = await searchParams;
-  const customers = await searchCustomers(q);
-  return <CustomerSearch initial={customers} />;   // Client Component for typing + debounce
-}
-```
-
-Client Components that change data call the API through `apiClient` (`src/lib/apiClient.ts`), which sends the cookie and throws typed errors.
-
-**Rules of thumb**
-
-* Reading data for a page → **Server Component** calling a service.
-* Typing, clicking, dragging, uploading → **Client Component** (`'use client'`) calling `/api`.
-* Anything touching the database or secrets lives in `src/server` and starts with `import 'server-only'`.
-* Route Handlers that use `pg`, `fs`, `pdfkit` or Cloudinary export `runtime = 'nodejs'`.
-* Share one Zod schema between the form and the Route Handler (`src/lib/validators`).
-
-### Scripts
-
-Run inside the container with `docker compose exec web <command>` (scripts live in `web/package.json`).
-
-| Script | Does |
-| --- | --- |
-| `npm run dev` | Next.js dev server on port 3000 (used by Docker Compose) |
-| `npm run build` | Production build (`standalone` output) |
-| `npm start` | Start the production build |
-| `npm run lint` | ESLint |
-| `npm run typecheck` | `tsc --noEmit` |
-| `npm test` | Vitest |
-| `npm run migrate` | Apply pending migrations |
-| `npm run migrate:down` | Roll back the last migration |
-| `npm run migrate:create -- <name>` | New timestamped migration file |
-| `npm run seed` | Load test data (**dev branch only**) |
-| `npm run seed:demo` | Load clean demo data (**main branch, Owais only**) |
-
-### Docker
-
-| Command | Does |
-| --- | --- |
-| `docker compose up --build` | First run, or after changing `package.json` |
-| `docker compose up` | Daily start (code reloads on save) |
-| `docker compose logs -f web` | Follow app logs |
-| `docker compose exec web sh` | Shell inside the app container |
-| `docker compose down` | Stop (keeps the logs volume) |
-| `docker compose down -v` | ⚠️ Stop **and delete** volumes |
-
-<details>
-<summary>Compose file and volumes explained</summary>
-
-```yaml
-services:
-  web:
-    build: { context: ./web, target: dev }
-    ports: ["3000:3000"]
-    env_file: .env
-    command: npm run dev
-    volumes:
-      - ./web:/app            # bind mount: live code reload
-      - /app/node_modules     # keep the container's own packages
-      - /app/.next            # keep the container's build cache
-      - logs:/app/logs        # named volume: access and audit logs
-  status-lookup:
-    build: ./status-lookup
-    ports: ["4002:4002"]
-    env_file: .env
-volumes:
-  logs:
-```
-
-`web/Dockerfile` has two stages: `dev` (used above) and a production stage that runs `next build` with `output: 'standalone'` and starts `node server.js`. The production image is what Render or Railway runs.
-
-| Volume | Type | Purpose |
-| --- | --- | --- |
-| `logs` | Named volume | Log files survive restarts and rebuilds |
-| `./web:/app` | Bind mount | Edits on your laptop appear in the container |
-| `/app/node_modules`, `/app/.next` | Anonymous volumes | Stop the bind mount from replacing the container's packages and build cache |
-
-The database needs no volume (it lives on Neon), and photos need none (they live on Cloudinary).
-
-</details>
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- API REFERENCE -->
-## API Reference
-
-Base URL: `http://localhost:3000/api` · Auth: `httpOnly` JWT cookie set by `/api/auth/login`
-
-<details>
-<summary><b>Auth (Owais)</b></summary>
-
-| Method | Endpoint | Access |
-| --- | --- | --- |
-| `POST` | `/auth/register` | Public |
-| `POST` | `/auth/login` | Public (rate-limited) |
-| `POST` | `/auth/logout` | Logged in |
-| `GET` | `/auth/me` | Logged in |
-| `PATCH` | `/auth/password` | Logged in |
+`[A]` Owais · `[B]` Maimoona · `[C]` Tehreem
 
 </details>
 
 <details>
-<summary><b>Shop settings and dashboard (Owais)</b></summary>
-
-| Method | Endpoint | Access |
-| --- | --- | --- |
-| `GET` / `PUT` | `/shop` | Logged in / Owner |
-| `GET` | `/garment-types` | Logged in |
-| `PUT` | `/garment-types/:code` | Owner |
-| `POST` | `/closed-dates` | Owner |
-| `DELETE` | `/closed-dates/:date` | Owner |
-| `GET` | `/dashboard` | Owner |
-| `GET` | `/health` | Public |
-
-</details>
-
-<details>
-<summary><b>Customers, measurements, booking, payments, reports (Maimoona)</b></summary>
-
-| Method | Endpoint | Access |
-| --- | --- | --- |
-| `GET` / `POST` | `/customers?search=` | Owner |
-| `GET` | `/customers/:id` | Owner, Customer (own) |
-| `GET` / `POST` | `/customers/:id/profiles` | Owner, Customer (own) |
-| `PUT` | `/profiles/:id` | Owner, Customer (own) |
-| `GET` | `/capacity?from=&to=` | Owner, Customer |
-| `POST` | `/orders` | Owner (requires `Idempotency-Key` header) |
-| `GET` | `/orders?status=&due=&karigar=` | Owner; Customer gets own |
-| `GET` | `/orders/:id` | Owner, Customer (own), Karigar (assigned) |
-| `POST` | `/orders/:id/payments` | Owner |
-| `GET` | `/reports/payouts?month=` · `/reports/load` · `/reports/revenue` · `/reports/turnaround` | Owner |
-| `GET` | `/reports/payouts/export` · `/reports/orders/export` | Owner (CSV stream) |
-
-</details>
-
-<details>
-<summary><b>Workflow, karigars and files (Tehreem)</b></summary>
-
-| Method | Endpoint | Access |
-| --- | --- | --- |
-| `PATCH` | `/orders/:id/items/:itemId/status` | Karigar (assigned), Owner |
-| `PATCH` | `/orders/:id/status` | Owner (Delivered); Owner or Customer own (Cancelled) |
-| `GET` | `/orders/:id/history` | Owner, Customer (own) |
-| `PATCH` | `/orders/:id/items/:itemId/karigar` | Owner |
-| `GET` / `POST` | `/karigars` | Owner |
-| `PATCH` | `/karigars/:id` | Owner |
-| `GET` | `/karigars/me/items` | Karigar |
-| `POST` | `/orders/:id/items/:itemId/photos` | Owner (multipart, images ≤ 3 MB) |
-| `DELETE` | `/photos/:id` | Owner |
-| `GET` | `/orders/:id/slip` | Owner, Customer (own) (PDF stream) |
-
-</details>
-
-<details>
-<summary><b>Status lookup service (port 4002, native http)</b></summary>
-
-| Method | Endpoint | Access |
-| --- | --- | --- |
-| `GET` | `/s?t=<status_token>` | Anyone with the slip's QR link (random token per order) |
-| `GET` | `/health` | Public |
-
-</details>
-
-**Status codes**
-
-| Code | When |
-| --- | --- |
-| `200` / `201` / `204` | Success (201 includes a `Location` header) |
-| `400` | Validation failed |
-| `401` | Missing or invalid token |
-| `403` | Wrong role, not the record's owner, or request from another origin |
-| `404` | Not found |
-| `409` | Day is full, duplicate phone or duplicate request |
-| `422` | Invalid status transition |
-| `429` | Rate limit hit |
-| `500` | Unexpected error (logged, details hidden) |
-
-**Error format**
-
-```json
-{
-  "error": {
-    "code": "INVALID_TRANSITION",
-    "message": "Cannot move item from Booked to Ready",
-    "requestId": "b1f2c3d4"
-  }
-}
-```
-
-Postman collections (one per member) are in [`docs/postman/`](docs/postman/).
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- DATABASE -->
-## Database
+<summary><b>Database: 13 tables and two Neon branches</b></summary>
 
 ### Two Neon branches
 
@@ -786,70 +538,206 @@ erDiagram
 
 Also: `shop` (single row: name, daily capacity) and `closed_dates` (booking blocked).
 
-### Booking transaction (no overbooking)
+</details>
 
-```sql
-BEGIN;
-INSERT INTO day_capacity (date, capacity, booked_pieces)
-VALUES ($1, (SELECT daily_capacity FROM shop), 0)
-ON CONFLICT (date) DO NOTHING;
+<details>
+<summary><b>How to write a new module</b></summary>
 
-SELECT capacity, booked_pieces FROM day_capacity WHERE date = $1 FOR UPDATE;
--- if booked_pieces + $2 > capacity → ROLLBACK, respond 409
+Every module follows the same three layers. Build them in this order.
 
-UPDATE day_capacity SET booked_pieces = booked_pieces + $2 WHERE date = $1;
-INSERT INTO orders (...) VALUES (...) RETURNING id;
-INSERT INTO order_items (...) VALUES (...);
-INSERT INTO payments (order_id, amount, method, kind) VALUES ($3, $4, $5, 'advance');
-COMMIT;
+**1. Service: SQL and business rules (`src/server/services`)**
+
+```ts
+// src/server/services/customers.ts
+import 'server-only';
+import { db } from '@/server/db';
+
+export async function searchCustomers(q: string) {
+  const { rows } = await db.query(
+    `SELECT id, name, phone FROM users
+      WHERE role = 'customer' AND (name ILIKE $1 OR phone LIKE $1)
+      ORDER BY name LIMIT 20`,
+    [`%${q}%`]
+  );
+  return rows;
+}
 ```
 
-Two people booking the last slot at the same moment: the second request waits on the row lock, sees the day is full, and gets **409 Conflict**.
+**2. Route Handler: the REST endpoint (`src/app/api`)**
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+```ts
+// src/app/api/customers/route.ts
+import { withHandler } from '@/server/http/handler';
+import { searchCustomers } from '@/server/services/customers';
 
+export const runtime = 'nodejs';
 
-
-<!-- ORDER WORKFLOW -->
-## Order Workflow
-
-The state machine (`src/server/workflow/stateMachine.ts`) runs on each **order item**. An order becomes Ready when every item is Ready.
-
-```mermaid
-stateDiagram-v2
-    [*] --> Booked
-    Booked --> Cutting: karigar / owner
-    Cutting --> Stitching: karigar / owner
-    Stitching --> Ready: karigar / owner
-    Ready --> AlterationRequested: owner
-    AlterationRequested --> Stitching: karigar / owner
-    Ready --> Delivered: owner (balance paid)
-    Booked --> Cancelled: owner / customer
-    Delivered --> [*]
-    Cancelled --> [*]
+export const GET = withHandler({ roles: ['owner'] }, async ({ req }) => {
+  const q = req.nextUrl.searchParams.get('search') ?? '';
+  return Response.json(await searchCustomers(q));
+});
 ```
 
-| Invalid move (examples) | Response |
+`withHandler()` is the project's Express-style middleware chain. It runs the rate limit, checks the JWT and role (401 / 403), validates the body with the Zod `schema` you pass (400), and turns any thrown `AppError` or Postgres error into a clean JSON response.
+
+**3. Page: the UI (`src/app`)**
+
+```tsx
+// src/app/owner/customers/page.tsx  (Server Component: reads directly)
+import { searchCustomers } from '@/server/services/customers';
+import CustomerSearch from '@/components/customers/CustomerSearch';
+
+export default async function CustomersPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const { q = '' } = await searchParams;
+  const customers = await searchCustomers(q);
+  return <CustomerSearch initial={customers} />;   // Client Component for typing + debounce
+}
+```
+
+Client Components that change data call the API through `apiClient` (`src/lib/apiClient.ts`), which sends the cookie and throws typed errors.
+
+**Rules of thumb**
+
+* Reading data for a page → **Server Component** calling a service.
+* Typing, clicking, dragging, uploading → **Client Component** (`'use client'`) calling `/api`.
+* Anything touching the database or secrets lives in `src/server` and starts with `import 'server-only'`.
+* Route Handlers that use `pg`, `fs`, `pdfkit` or Cloudinary export `runtime = 'nodejs'`.
+* Share one Zod schema between the form and the Route Handler (`src/lib/validators`).
+
+</details>
+
+<details>
+<summary><b>Course topics, and where each one is used</b></summary>
+
+| Course topic | Where in SilaiBook |
 | --- | --- |
-| Booked → Ready (skipping work) | `422 Unprocessable Entity` |
-| Cutting → Cancelled (fabric already cut) | `422` |
-| Delivered / Cancelled → anything | `422` |
-| Karigar moving someone else's item | `403 Forbidden` |
-| Ready → Delivered with balance due | `422` |
+| Node.js core: modules, event loop, callbacks, events, NPM | `src/server` modules, non-blocking I/O, stream and server callbacks |
+| `EventEmitter` | `orderEvents`: audit log, SMS outbox, payouts |
+| Native `http` + `url` | `status-lookup` service |
+| File system and streams | Log write streams, streamed PDF and CSV, upload stream to Cloudinary |
+| PostgreSQL: joins, FKs, constraints, transactions, `GROUP BY` | 13 tables, booking transaction, reports |
+| Routers, middleware, controllers, error handling | Next.js equivalents: file-based Route Handlers, `middleware.ts` + `withHandler()`, services, central error mapping |
+| REST: URIs, methods, status codes, statelessness, idempotency | API design, `Idempotency-Key`, `PUT` vs `PATCH` |
+| Auth: JWT, roles | `httpOnly` JWT cookie, 3 roles + ownership checks |
+| Security: CORS/origin, validation, XSS, rate limiting, SQL injection | See [Security](#security) |
+| Business workflow: state machine | Order item lifecycle with 422 on invalid moves |
+| TypeScript | Whole codebase, strict mode |
+| React: JSX, props, state, hooks, forms, Redux/Thunk | All pages, React Hook Form, `createAsyncThunk` on the board |
+| Next.js: App Router, Server/Client Components, layouts, Route Handlers, middleware | The whole app |
 
-**Events fired on transitions** (`src/server/events/orderEvents.ts`, a Node `EventEmitter`):
+Not used on purpose: MongoDB/Mongoose (PostgreSQL + JSONB chosen), the Express framework itself (replaced by Next.js Route Handlers as required), Angular (React/Next.js chosen), sessions/Passport (stateless JWT chosen).
 
-| Event | Listener does |
+</details>
+
+## API Reference
+
+Base URL: `http://localhost:3000/api` · Auth: `httpOnly` JWT cookie set by `/api/auth/login`
+
+<details>
+<summary><b>Auth (Owais)</b></summary>
+
+| Method | Endpoint | Access |
+| --- | --- | --- |
+| `POST` | `/auth/register` | Public |
+| `POST` | `/auth/login` | Public (rate-limited) |
+| `POST` | `/auth/logout` | Logged in |
+| `GET` | `/auth/me` | Logged in |
+| `PATCH` | `/auth/password` | Logged in |
+
+</details>
+
+<details>
+<summary><b>Shop settings and dashboard (Owais)</b></summary>
+
+| Method | Endpoint | Access |
+| --- | --- | --- |
+| `GET` / `PUT` | `/shop` | Logged in / Owner |
+| `GET` | `/garment-types` | Logged in |
+| `PUT` | `/garment-types/:code` | Owner |
+| `POST` | `/closed-dates` | Owner |
+| `DELETE` | `/closed-dates/:date` | Owner |
+| `GET` | `/dashboard` | Owner |
+| `GET` | `/health` | Public |
+
+</details>
+
+<details>
+<summary><b>Customers, measurements, booking, payments, reports (Maimoona)</b></summary>
+
+| Method | Endpoint | Access |
+| --- | --- | --- |
+| `GET` / `POST` | `/customers?search=` | Owner |
+| `GET` | `/customers/:id` | Owner, Customer (own) |
+| `POST` | `/customers/:id/login` | Owner (first password of a walk-in customer) |
+| `GET` / `POST` | `/customers/:id/profiles` | Owner, Customer (own) |
+| `PUT` | `/profiles/:id` | Owner, Customer (own) |
+| `GET` | `/capacity?from=&to=` | Owner, Customer |
+| `POST` | `/orders` | Owner (requires `Idempotency-Key` header) |
+| `GET` | `/orders?status=&due=&karigar=` | Owner; Customer gets own |
+| `GET` | `/orders/:id` | Owner, Customer (own), Karigar (assigned) |
+| `POST` | `/orders/:id/payments` | Owner |
+| `GET` | `/reports/payouts?month=` · `/reports/load` · `/reports/revenue` · `/reports/turnaround` | Owner |
+| `GET` | `/reports/payouts/export` · `/reports/orders/export` | Owner (CSV stream) |
+
+</details>
+
+<details>
+<summary><b>Workflow, karigars and files (Tehreem)</b></summary>
+
+| Method | Endpoint | Access |
+| --- | --- | --- |
+| `PATCH` | `/orders/:id/items/:itemId/status` | Karigar (assigned), Owner |
+| `PATCH` | `/orders/:id/status` | Owner (Delivered); Owner or Customer own (Cancelled) |
+| `GET` | `/orders/:id/history` | Owner, Customer (own) |
+| `PATCH` | `/orders/:id/items/:itemId/karigar` | Owner |
+| `GET` / `POST` | `/karigars` | Owner |
+| `PATCH` | `/karigars/:id` | Owner |
+| `PATCH` | `/karigars/me` | Karigar (own name and phone) |
+| `GET` | `/karigars/me/items` | Karigar |
+| `POST` | `/orders/:id/items/:itemId/photos` | Owner (multipart, images ≤ 3 MB) |
+| `DELETE` | `/photos/:id` | Owner |
+| `GET` | `/orders/:id/slip` | Owner, Customer (own) (PDF stream) |
+
+</details>
+
+<details>
+<summary><b>Status lookup service (port 4002, native http)</b></summary>
+
+| Method | Endpoint | Access |
+| --- | --- | --- |
+| `GET` | `/s?t=<status_token>` | Anyone with the slip's QR link (random token per order) |
+| `GET` | `/health` | Public |
+
+</details>
+
+**Status codes**
+
+| Code | When |
 | --- | --- |
-| `order.statusChanged` | Appends to the audit log |
-| `order.ready` | Queues an SMS in `sms_outbox` ("Your suit SB-1042 is ready") |
-| `order.delivered` | Writes `karigar_payouts` rows |
+| `200` / `201` / `204` | Success (201 includes a `Location` header) |
+| `400` | Validation failed |
+| `401` | Missing or invalid token |
+| `403` | Wrong role, not the record's owner, or request from another origin |
+| `404` | Not found |
+| `409` | Day is full, duplicate phone or duplicate request |
+| `422` | Invalid status transition |
+| `429` | Rate limit hit |
+| `500` | Unexpected error (logged, details hidden) |
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+**Error format**
 
+```json
+{
+  "error": {
+    "code": "INVALID_TRANSITION",
+    "message": "Cannot move item from Booked to Ready",
+    "requestId": "b1f2c3d4"
+  }
+}
+```
 
+Postman collections (one per member) are in [`docs/postman/`](docs/postman/).
 
-<!-- SECURITY -->
 ## Security
 
 | Threat | Protection |
@@ -866,11 +754,6 @@ stateDiagram-v2
 | Leaked secrets | `.env` in `.gitignore`; no `NEXT_PUBLIC_` secrets |
 | Order enumeration | Status page opens only with the order's random `status_token` (122 bits, printed in the slip's QR code); order numbers and phone digits open nothing |
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- TESTING -->
 ## Testing
 
 ```sh
@@ -882,12 +765,9 @@ docker compose exec web npm test
 * Tests create rows with their own prefix and clean them up, so the shared `dev` database stays usable.
 * CI runs lint, type-check, tests and a Docker build on every pull request.
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- DEPLOYMENT -->
 ## Deployment
+
+The live link will be added here after the first release.
 
 | Part | Host | Notes |
 | --- | --- | --- |
@@ -906,52 +786,27 @@ docker compose exec web npm test
 3. `DATABASE_URL=<main string> npm run seed:demo`
 4. Deploy, then check `/api/health`, `:4002/health`, login and one full order.
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+<p align="center"><img src="docs/images/stitch.svg" alt="" width="100%"></p>
 
-
-
-<!-- TROUBLESHOOTING -->
-## Troubleshooting
-
-| Problem | Fix |
-| --- | --- |
-| First request takes a few seconds | Neon's free tier sleeps when idle. Normal. |
-| `too many connections` | Use the **pooled** string (`-pooler` in host). Pool `max` is 5. |
-| Saved changes don't appear | Set `WATCHPACK_POLLING=true` in `.env` (Windows), or keep the repo inside WSL. |
-| `Module not found` after adding a package | `docker compose build web` |
-| `pdfkit` font file not found | Check `serverExternalPackages: ['pdfkit']` in `next.config.ts`. |
-| `server-only` build error | A client component imported something from `src/server`. Call the API instead. |
-| 403 on every POST | `APP_ORIGIN` must exactly match the URL in the browser, including the port. |
-| Redirected to login | Cookie expired or missing. Log in again. |
-| `relation does not exist` | A migration has not run on `dev`. Ask in the group before running `npm run migrate`. |
-| Photo upload fails | Check `CLOUDINARY_URL`; images only, max 3 MB. |
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- ROADMAP -->
 ## Roadmap
 
-- [x] Project structure, Docker setup and CI
-- [ ] Auth, shop settings and dashboard
-- [ ] Customers, measurements and capacity-checked booking
-- [ ] Workflow board, karigar view and order slips
-- [ ] Reports and CSV exports
-- [ ] Real SMS gateway instead of the outbox table
+- [x] Login, shop settings and the Today page
+- [x] Customers, measurements and capacity-checked booking
+- [x] Board, karigar view, design photos and order slips
+- [x] Reports and CSV files
+- [x] Urdu names on slips
+- [ ] Real SMS messages instead of the outbox table
 - [ ] Urdu interface
-- [ ] Multiple shops per deployment
-- [ ] Customer self-booking with online advance payment
-- [ ] Offline mode for the karigar view
+- [ ] Customers book online and pay the advance
+- [ ] Offline mode for the karigar
+- [ ] More than one shop
 
-See the [open issues](https://github.com/CypherShade/silai-book/issues) for a full list of proposed features (and known issues).
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- CONTRIBUTING -->
 ## Contributing
+
+Branch from `main`, open a pull request, get one approval and a green CI.
+
+<details>
+<summary>The full team rules</summary>
 
 ### Branches
 
@@ -1000,42 +855,8 @@ See the [open issues](https://github.com/CypherShade/silai-book/issues) for a fu
 - [ ] Requests added to your Postman collection
 - [ ] You can explain the page, the Route Handler and the SQL in the viva
 
-### Top contributors
+</details>
 
-<a href="https://github.com/CypherShade/silai-book/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=CypherShade/silai-book" alt="contrib.rocks image" />
-</a>
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- COURSE CONCEPT COVERAGE -->
-## Course Concept Coverage
-
-| Course topic | Where in SilaiBook |
-| --- | --- |
-| Node.js core: modules, event loop, callbacks, events, NPM | `src/server` modules, non-blocking I/O, stream and server callbacks |
-| `EventEmitter` | `orderEvents`: audit log, SMS outbox, payouts |
-| Native `http` + `url` | `status-lookup` service |
-| File system and streams | Log write streams, streamed PDF and CSV, upload stream to Cloudinary |
-| PostgreSQL: joins, FKs, constraints, transactions, `GROUP BY` | 13 tables, booking transaction, reports |
-| Routers, middleware, controllers, error handling | Next.js equivalents: file-based Route Handlers, `middleware.ts` + `withHandler()`, services, central error mapping |
-| REST: URIs, methods, status codes, statelessness, idempotency | API design, `Idempotency-Key`, `PUT` vs `PATCH` |
-| Auth: JWT, roles | `httpOnly` JWT cookie, 3 roles + ownership checks |
-| Security: CORS/origin, validation, XSS, rate limiting, SQL injection | See [Security](#security) |
-| Business workflow: state machine | Order item lifecycle with 422 on invalid moves |
-| TypeScript | Whole codebase, strict mode |
-| React: JSX, props, state, hooks, forms, Redux/Thunk | All pages, React Hook Form, `createAsyncThunk` on the board |
-| Next.js: App Router, Server/Client Components, layouts, Route Handlers, middleware | The whole app |
-
-Not used on purpose: MongoDB/Mongoose (PostgreSQL + JSONB chosen), the Express framework itself (replaced by Next.js Route Handlers as required), Angular (React/Next.js chosen), sessions/Passport (stateless JWT chosen).
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- TEAM -->
 ## Team
 
 Every member builds **both the frontend and the backend** of their own modules.
@@ -1048,90 +869,15 @@ Every member builds **both the frontend and the backend** of their own modules.
 
 Built for **Advanced Web Technologies**, BS Computer Science, COMSATS University Islamabad.
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- LICENSE -->
 ## License
 
-This project was built for academic purposes. All rights reserved by the authors unless a license file is added.
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- CONTACT -->
-## Contact
-
-Muhammad Owais · [@CypherShade](https://github.com/CypherShade)
-
-Project Link: [https://github.com/CypherShade/silai-book](https://github.com/CypherShade/silai-book)
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- ACKNOWLEDGMENTS -->
-## Acknowledgments
-
-* [Next.js Documentation](https://nextjs.org/docs)
-* [Neon Serverless Postgres](https://neon.tech/docs)
-* [node-pg-migrate](https://salsita.github.io/node-pg-migrate/)
-* [Zod](https://zod.dev)
-* [Redux Toolkit](https://redux-toolkit.js.org)
-* [Cloudinary](https://cloudinary.com/documentation)
-* [Conventional Commits](https://www.conventionalcommits.org/)
-* [Img Shields](https://shields.io)
-* [Best-README-Template](https://github.com/othneildrew/Best-README-Template)
+Built for academic purposes. All rights reserved by the authors unless a license file is added.
 
 <div align="center">
+<br>
+<img src="docs/images/logo.png" alt="SilaiBook logo" width="72">
 
 **Made with 🧵 for every darzi who still writes measurements on paper.**
 
+<a href="#readme-top">Back to top</a>
 </div>
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-
-<!-- MARKDOWN LINKS & IMAGES -->
-[ci-shield]: https://img.shields.io/github/actions/workflow/status/CypherShade/silai-book/ci.yml?branch=main&style=for-the-badge&label=CI
-[ci-url]: https://github.com/CypherShade/silai-book/actions/workflows/ci.yml
-[contributors-shield]: https://img.shields.io/github/contributors/CypherShade/silai-book.svg?style=for-the-badge
-[contributors-url]: https://github.com/CypherShade/silai-book/graphs/contributors
-[forks-shield]: https://img.shields.io/github/forks/CypherShade/silai-book.svg?style=for-the-badge
-[forks-url]: https://github.com/CypherShade/silai-book/network/members
-[stars-shield]: https://img.shields.io/github/stars/CypherShade/silai-book.svg?style=for-the-badge
-[stars-url]: https://github.com/CypherShade/silai-book/stargazers
-[issues-shield]: https://img.shields.io/github/issues/CypherShade/silai-book.svg?style=for-the-badge
-[issues-url]: https://github.com/CypherShade/silai-book/issues
-[prs-shield]: https://img.shields.io/github/issues-pr/CypherShade/silai-book.svg?style=for-the-badge
-[prs-url]: https://github.com/CypherShade/silai-book/pulls
-[last-commit-shield]: https://img.shields.io/github/last-commit/CypherShade/silai-book.svg?style=for-the-badge
-[last-commit-url]: https://github.com/CypherShade/silai-book/commits/main
-[product-screenshot]: docs/images/screenshot.png
-[Next.js]: https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white
-[Next-url]: https://nextjs.org/
-[React.js]: https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB
-[React-url]: https://react.dev/
-[TypeScript]: https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white
-[TypeScript-url]: https://www.typescriptlang.org/
-[Redux]: https://img.shields.io/badge/Redux_Toolkit-764ABC?style=for-the-badge&logo=redux&logoColor=white
-[Redux-url]: https://redux-toolkit.js.org/
-[Tailwind]: https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white
-[Tailwind-url]: https://tailwindcss.com/
-[Node.js]: https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white
-[Node-url]: https://nodejs.org/
-[PostgreSQL]: https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white
-[PostgreSQL-url]: https://www.postgresql.org/
-[Neon]: https://img.shields.io/badge/Neon-00E599?style=for-the-badge&logo=neon&logoColor=black
-[Neon-url]: https://neon.tech/
-[Docker]: https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white
-[Docker-url]: https://www.docker.com/
-[Cloudinary]: https://img.shields.io/badge/Cloudinary-3448C5?style=for-the-badge&logo=cloudinary&logoColor=white
-[Cloudinary-url]: https://cloudinary.com/
-[GHA]: https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white
-[GHA-url]: https://github.com/features/actions
-[Vitest]: https://img.shields.io/badge/Vitest-6E9F18?style=for-the-badge&logo=vitest&logoColor=white
-[Vitest-url]: https://vitest.dev/

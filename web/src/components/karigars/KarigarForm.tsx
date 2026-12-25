@@ -8,7 +8,6 @@
 
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -16,6 +15,7 @@ import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import PasswordInput from '@/components/ui/PasswordInput';
 import { api, ApiError, errorMessage } from '@/lib/apiClient';
+import { useRefresh } from '@/lib/useRefresh';
 import {
   createKarigarSchema,
   updateKarigarSchema,
@@ -24,7 +24,7 @@ import {
 } from '@/lib/validators/karigar';
 
 export default function KarigarForm({ karigar, onDone }: { karigar?: Karigar; onDone?: () => void }) {
-  const router = useRouter();
+  const { refresh } = useRefresh();
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const {
     register,
@@ -48,7 +48,7 @@ export default function KarigarForm({ karigar, onDone }: { karigar?: Karigar; on
         reset();
         setMessage({ tone: 'ok', text: `${values.name} can now log in with ${values.phone}.` });
       }
-      router.refresh(); // re-runs the Server Component page with the new data
+      refresh(); // re-runs the Server Component page with the new data
     } catch (err) {
       if (err instanceof ApiError && err.code === 'PHONE_TAKEN') setError('phone', { message: err.message });
       else setMessage({ tone: 'error', text: errorMessage(err) });

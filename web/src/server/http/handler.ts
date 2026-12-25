@@ -156,6 +156,8 @@ const PG_ERRORS: Record<string, { status: number; code: string; message: string 
   '23514': { status: 409, code: 'CONSTRAINT_VIOLATION', message: 'This change breaks a data rule' },
   '23502': { status: 400, code: 'VALIDATION_ERROR', message: 'A required value is missing' },
   '22P02': { status: 400, code: 'VALIDATION_ERROR', message: 'A value has the wrong format' },
+  '22003': { status: 400, code: 'VALIDATION_ERROR', message: 'A number is too large' },
+  '22021': { status: 400, code: 'VALIDATION_ERROR', message: 'The text has a character that cannot be saved' },
   '22007': { status: 400, code: 'VALIDATION_ERROR', message: 'Invalid date' },
   '22008': { status: 400, code: 'VALIDATION_ERROR', message: 'Invalid date' },
   '40001': { status: 409, code: 'RETRY', message: 'Another change happened at the same time. Please try again.' },
