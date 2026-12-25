@@ -74,6 +74,7 @@ vi.mock('@/server/services/shop', () => ({
   getShop: async () => ({ name: 'Test Tailors', phone: null, address: 'Main Bazaar' }),
 }));
 vi.mock('@/server/services/booking', () => ({
+  getStatusToken: async () => '3f0c8a52-6b1d-4c7e-9a34-5d2e8f7b1c60',
   getBookedOrder: async (id: number) => ({
     id,
     orderNo: 'SB-1042',
@@ -230,8 +231,8 @@ describe('GET /api/orders/:id/slip', () => {
     expect((await slip()).status).toBe(403);
   });
 
-  it('the QR code opens the status page for this order', () => {
-    expect(statusUrl('SB-1042', '03001234417')).toBe('http://localhost:4002/s?o=SB-1042&p=4417');
+  it('the QR code opens the status page with the secret token only', () => {
+    expect(statusUrl('3f0c8a52-6b1d-4c7e-9a34-5d2e8f7b1c60')).toBe('http://localhost:4002/s?t=3f0c8a52-6b1d-4c7e-9a34-5d2e8f7b1c60');
   });
 
   it('replaces letters the PDF font does not have', () => {

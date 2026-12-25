@@ -17,8 +17,9 @@ import { useState } from 'react';
 import { useForm, useWatch, type FieldPath, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Button from '@/components/ui/Button';
-import Input from '@/components/ui/Input';
+import Input, { fieldClass, textareaClass } from '@/components/ui/Input';
 import MeasurementField from '@/components/measurements/MeasurementField';
+import MeasurementGuide from '@/components/measurements/MeasurementGuide';
 import { api, ApiError, errorMessage } from '@/lib/apiClient';
 import {
   profileSchemaFor,
@@ -98,6 +99,9 @@ export default function MeasurementForm({ customerId, garmentTypes, mode, onDone
 
   const garmentCode = useWatch({ control, name: 'garmentCode' });
   const fields = fieldsFor(garmentCode);
+  // The input being filled in, for the figure that shows where to measure.
+  const [focused, setFocused] = useState<string | null>(null);
+  const focusedField = fields.find((f) => f.key === focused);
   const garmentLocked = mode.kind !== 'new';
 
   const onSubmit = handleSubmit(async (data) => {
@@ -126,18 +130,18 @@ export default function MeasurementForm({ customerId, garmentTypes, mode, onDone
     mode.kind === 'new'
       ? 'New measurements'
       : mode.kind === 'remeasure'
-        ? `Re-measure: ${mode.profile.garmentName} · ${mode.profile.label}`
-        : `Correct: ${mode.profile.garmentName} · ${mode.profile.label}`;
+        ? `Re-measure: ${mode.profile.garmentName}, ${mode.profile.label}`
+        : `Correct: ${mode.profile.garmentName}, ${mode.profile.label}`;
 
   return (
     <form
       onSubmit={onSubmit}
       noValidate
       aria-label={title}
-      className="space-y-4 rounded-xl border border-teal-200 bg-teal-50/40 p-4"
+      className="animate-open space-y-5 rounded-2xl border border-brand-200 bg-brand-50 p-4 sm:p-5"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-sm font-semibold text-gray-900">{title}</h3>
+        <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
         {mode.kind === 'remeasure' && (
           <p className="text-xs text-gray-600">Saved as a new dated profile. The old one stays in the history.</p>
         )}
@@ -146,21 +150,21 @@ export default function MeasurementForm({ customerId, garmentTypes, mode, onDone
       <div className="grid gap-4 sm:grid-cols-2">
         {garmentLocked && profile ? (
           <div>
-            <p className="mb-1 block text-sm font-medium text-gray-800">Garment</p>
-            <p className="flex h-10 items-center rounded-lg border border-gray-200 bg-gray-100 px-3 text-sm text-gray-900">
+            <p className="mb-1 block text-sm font-semibold text-gray-800">Garment</p>
+            <p className="flex h-11 items-center rounded-xl border border-gray-200 bg-gray-100 px-3 text-sm text-gray-900">
               {profile.garmentName}
             </p>
             <input type="hidden" {...register('garmentCode')} />
           </div>
         ) : (
           <div>
-            <label htmlFor="mf-garment" className="mb-1 block text-sm font-medium text-gray-800">
+            <label htmlFor="mf-garment" className="mb-1 block text-sm font-semibold text-gray-800">
               Garment
             </label>
             <select
               id="mf-garment"
               aria-invalid={errors.garmentCode ? true : undefined}
-              className="block h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 focus:outline-2 focus:outline-teal-700"
+              className={fieldClass}
               {...register('garmentCode')}
             >
               {garmentTypes.map((g) => (
@@ -184,35 +188,45 @@ export default function MeasurementForm({ customerId, garmentTypes, mode, onDone
 
       <fieldset>
         <legend className="mb-2 text-sm font-medium text-gray-800">
-          Measurements <span className="font-normal text-gray-500">({fields.length} fields)</span>
+          Measurements <span className="font-normal text-gray-600">({fields.length} fields)</span>
         </legend>
         {fields.length === 0 ? (
           <p className="text-sm text-gray-600">This garment has no measurement fields yet. Add them in Settings.</p>
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" data-garment={garmentCode}>
-            {fields.map((f) => (
-              <MeasurementField
-                // Keyed by field key: switching garments keeps shared fields (chest, waist).
-                key={f.key}
-                field={f}
-                error={errors.measurements?.[f.key]?.message}
-                {...register(`measurements.${f.key}`)}
-              />
-            ))}
+          <div className="gap-4 lg:grid lg:grid-cols-[13rem_1fr]">
+            {/* Phones: stays under the top bar while the inputs scroll */}
+            <div className="sticky top-15 z-10 mb-3 self-start md:top-3">
+              <MeasurementGuide garmentCode={garmentCode} fieldKey={focusedField?.key ?? null} label={focusedField?.label ?? null} />
+            </div>
+            <div
+              className="grid grid-cols-2 content-start gap-3 sm:grid-cols-3"
+              data-garment={garmentCode}
+              onFocus={(e) => setFocused((e.target as HTMLInputElement).name.replace('measurements.', ''))}
+            >
+              {fields.map((f) => (
+                <MeasurementField
+                  // Keyed by field key: switching garments keeps shared fields (chest, waist).
+                  key={f.key}
+                  field={f}
+                  error={errors.measurements?.[f.key]?.message}
+                  {...register(`measurements.${f.key}`)}
+                />
+              ))}
+            </div>
           </div>
         )}
       </fieldset>
 
       <div>
-        <label htmlFor="mf-notes" className="mb-1 block text-sm font-medium text-gray-800">
-          Notes <span className="font-normal text-gray-500">(optional)</span>
+        <label htmlFor="mf-notes" className="mb-1 block text-sm font-semibold text-gray-800">
+          Notes <span className="font-normal text-gray-600">(optional)</span>
         </label>
         <textarea
           id="mf-notes"
           rows={2}
           placeholder="Loose fit, slanted shoulder, fabric shrinks…"
           aria-invalid={errors.notes ? true : undefined}
-          className="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-2 focus:outline-teal-700"
+          className={textareaClass}
           {...register('notes')}
         />
         {errors.notes && <p className="mt-1 text-sm text-red-600">{errors.notes.message}</p>}

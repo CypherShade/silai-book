@@ -7,6 +7,8 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import Button from '@/components/ui/Button';
+import GarmentIcon from '@/components/ui/GarmentIcon';
+import { fieldClass } from '@/components/ui/Input';
 import { api, errorMessage } from '@/lib/apiClient';
 import { garmentTypeSchema, type GarmentType } from '@/lib/validators/shop';
 
@@ -58,16 +60,21 @@ function GarmentRow({ garment }: { garment: GarmentType }) {
     }
   }
 
-  const numberInput =
-    'h-9 w-28 rounded-lg border border-gray-300 px-2 text-right text-sm focus:outline-2 focus:outline-teal-700';
+  const numberInput = `${fieldClass} max-w-32 text-right`;
 
   return (
-    <tr className="border-t border-gray-100 align-top">
-      <td className="py-3 pr-4">
-        <p className="font-medium text-gray-900">{garment.name}</p>
-        <p className="text-xs text-gray-500">{garment.fieldDefinitions.map((f) => f.label).join(', ')}</p>
+    <tr className="grid grid-cols-2 gap-3 border-t border-gray-200 py-4 align-top first:border-t-0 md:table-row md:py-0">
+      <td className="col-span-2 md:py-3 md:pr-4">
+        <div className="flex gap-3">
+          <GarmentIcon garment={garment.code} />
+          <div>
+            <p className="font-semibold text-gray-900">{garment.name}</p>
+            <p className="text-xs text-gray-600">{garment.fieldDefinitions.map((f) => f.label).join(', ')}</p>
+          </div>
+        </div>
       </td>
-      <td className="py-3 pr-4">
+      <td className="md:py-3 md:pr-4">
+        <span className="mb-1 block font-semibold text-gray-800 md:hidden" aria-hidden="true">Price (Rs)</span>
         <input
           aria-label={`${garment.name} customer price`}
           type="number"
@@ -78,7 +85,8 @@ function GarmentRow({ garment }: { garment: GarmentType }) {
           onChange={(e) => setRow({ ...row, customerPrice: e.target.value })}
         />
       </td>
-      <td className="py-3 pr-4">
+      <td className="md:py-3 md:pr-4">
+        <span className="mb-1 block font-semibold text-gray-800 md:hidden" aria-hidden="true">Karigar rate (Rs)</span>
         <input
           aria-label={`${garment.name} karigar rate`}
           type="number"
@@ -89,24 +97,24 @@ function GarmentRow({ garment }: { garment: GarmentType }) {
           onChange={(e) => setRow({ ...row, karigarRate: e.target.value })}
         />
       </td>
-      <td className="py-3 pr-4">
-        <label className="inline-flex h-9 items-center gap-2 text-sm text-gray-700">
+      <td className="md:py-3 md:pr-4">
+        <label className="inline-flex h-11 items-center gap-2 text-sm text-gray-700">
           <input
             type="checkbox"
-            className="size-4 accent-teal-700"
+            className="size-5"
             checked={row.isActive}
             onChange={(e) => setRow({ ...row, isActive: e.target.checked })}
           />
           Active
         </label>
       </td>
-      <td className="py-3">
-        <div className="flex items-center gap-2">
-          <Button size="sm" onClick={save} loading={saving} disabled={!dirty}>
+      <td className="md:py-3">
+        <div className="flex items-center justify-end gap-2 md:justify-start">
+          <Button onClick={save} loading={saving} disabled={!dirty}>
             Save
           </Button>
           {status && (
-            <span role="status" className={status.kind === 'ok' ? 'text-xs text-teal-700' : 'text-xs text-red-600'}>
+            <span role="status" className={status.kind === 'ok' ? 'text-xs text-thread-700' : 'text-xs text-red-600'}>
               {status.text}
             </span>
           )}
@@ -122,8 +130,8 @@ export default function GarmentRatesTable({ garmentTypes }: { garmentTypes: Garm
   }
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[640px] text-left text-sm">
-        <thead className="text-xs uppercase tracking-wide text-gray-500">
+      <table className="block w-full text-left text-sm md:table">
+        <thead className="hidden text-sm md:table-header-group text-gray-600">
           <tr>
             <th className="pb-2 font-medium">Garment</th>
             <th className="pb-2 font-medium">Customer price (Rs)</th>
@@ -132,7 +140,7 @@ export default function GarmentRatesTable({ garmentTypes }: { garmentTypes: Garm
             <th className="pb-2" />
           </tr>
         </thead>
-        <tbody>
+        <tbody className="block md:table-row-group">
           {garmentTypes.map((g) => (
             // key includes the saved values so a refresh resets the row's local state
             <GarmentRow key={`${g.code}:${g.customerPrice}:${g.karigarRate}:${g.isActive}`} garment={g} />

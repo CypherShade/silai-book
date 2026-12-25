@@ -68,7 +68,7 @@ export default function ClosedDatesPanel({ closedDates, today }: { closedDates: 
       </form>
 
       {error && (
-        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">
           {error}
         </p>
       )}
@@ -76,12 +76,12 @@ export default function ClosedDatesPanel({ closedDates, today }: { closedDates: 
       {closedDates.length === 0 ? (
         <p className="text-sm text-gray-600">No upcoming closed dates. Bookings are open every day.</p>
       ) : (
-        <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200">
+        <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200">
           {closedDates.map((c) => (
             <li key={c.date} className="flex items-center justify-between gap-3 px-4 py-3">
               <div>
                 <p className="text-sm font-medium text-gray-900">{formatDate(c.date)}</p>
-                {c.reason && <p className="text-xs text-gray-500">{c.reason}</p>}
+                {c.reason && <p className="text-xs text-gray-600">{c.reason}</p>}
               </div>
               <Button variant="ghost" size="sm" loading={removing === c.date} onClick={() => remove(c.date)}>
                 Reopen

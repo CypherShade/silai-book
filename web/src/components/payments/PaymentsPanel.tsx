@@ -44,7 +44,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
-import Input from '@/components/ui/Input';
+import Input, { fieldClass } from '@/components/ui/Input';
 import { api, ApiError, errorMessage } from '@/lib/apiClient';
 import { formatRs } from '@/lib/format';
 import {
@@ -75,9 +75,6 @@ interface FormValues {
   kind: PaymentKind;
   note: string;
 }
-
-const SELECT_CLASS =
-  'block h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 focus:outline-2 focus:outline-teal-700';
 
 function formatWhen(iso: string): string {
   return new Date(iso).toLocaleString('en-GB', {
@@ -185,12 +182,12 @@ export default function PaymentsPanel({ orderId, initialData, canRecord = true, 
           </Button>
         </div>
       ) : !summary ? (
-        <p className="text-sm text-gray-500" aria-busy="true">
+        <p className="text-sm text-gray-600" aria-busy="true">
           Loading payments...
         </p>
       ) : (
         <>
-          <dl className="grid grid-cols-3 gap-3 rounded-lg bg-gray-50 p-3 text-sm" aria-label="Payment totals">
+          <dl className="grid grid-cols-3 gap-3 rounded-xl bg-gray-50 p-3 text-sm" aria-label="Payment totals">
             <div>
               <dt className="text-gray-600">Total</dt>
               <dd className="font-semibold tabular-nums text-gray-900" data-testid="payments-total">
@@ -206,7 +203,7 @@ export default function PaymentsPanel({ orderId, initialData, canRecord = true, 
             <div>
               <dt className="text-gray-600">Balance due</dt>
               <dd
-                className={`font-semibold tabular-nums ${summary.balance > 0 ? 'text-amber-700' : 'text-teal-700'}`}
+                className={`font-semibold tabular-nums ${summary.balance > 0 ? 'text-tape-700' : 'text-thread-700'}`}
                 data-testid="payments-balance"
               >
                 {cancelled ? 'Cancelled' : summary.balance > 0 ? formatRs(summary.balance) : 'Paid in full'}
@@ -215,7 +212,7 @@ export default function PaymentsPanel({ orderId, initialData, canRecord = true, 
           </dl>
 
           {payments.length === 0 ? (
-            <p className="mt-4 text-sm text-gray-500">No payments yet.</p>
+            <p className="mt-4 text-sm text-gray-600">No payments yet.</p>
           ) : (
             <div className="mt-4 overflow-x-auto contain-inline-size">
               <table className="w-full text-left text-sm">
@@ -245,7 +242,7 @@ export default function PaymentsPanel({ orderId, initialData, canRecord = true, 
 
           {message && (
             <p
-              className={`mt-4 text-sm ${message.tone === 'ok' ? 'text-teal-700' : 'text-red-600'}`}
+              className={`mt-4 text-sm ${message.tone === 'ok' ? 'text-thread-700' : 'text-red-600'}`}
               role={message.tone === 'ok' ? 'status' : 'alert'}
             >
               {message.text}
@@ -254,7 +251,7 @@ export default function PaymentsPanel({ orderId, initialData, canRecord = true, 
 
           {showForm && (
             <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-4 border-t border-gray-200 pt-4">
-              <h3 className="mb-3 text-sm font-semibold text-gray-900">Record payment</h3>
+              <h3 className="mb-3 text-base font-semibold text-gray-900">Record payment</h3>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <Input
@@ -270,7 +267,7 @@ export default function PaymentsPanel({ orderId, initialData, canRecord = true, 
                   {amount !== summary.balance && (
                     <button
                       type="button"
-                      className="mt-1 text-sm font-medium text-teal-700 hover:underline"
+                      className="mt-1 text-sm font-medium text-brand-700 hover:underline"
                       onClick={() => setValue('amount', summary.balance, { shouldValidate: true })}
                     >
                       Full balance ({formatRs(summary.balance)})
@@ -278,10 +275,10 @@ export default function PaymentsPanel({ orderId, initialData, canRecord = true, 
                   )}
                 </div>
                 <div>
-                  <label htmlFor={`payment-method-${orderId}`} className="mb-1 block text-sm font-medium text-gray-800">
+                  <label htmlFor={`payment-method-${orderId}`} className="mb-1 block text-sm font-semibold text-gray-800">
                     Paid by
                   </label>
-                  <select id={`payment-method-${orderId}`} className={SELECT_CLASS} {...register('method')}>
+                  <select id={`payment-method-${orderId}`} className={fieldClass} {...register('method')}>
                     {PAYMENT_METHODS.map((m) => (
                       <option key={m} value={m}>
                         {PAYMENT_METHOD_LABELS[m]}
@@ -290,10 +287,10 @@ export default function PaymentsPanel({ orderId, initialData, canRecord = true, 
                   </select>
                 </div>
                 <div>
-                  <label htmlFor={`payment-kind-${orderId}`} className="mb-1 block text-sm font-medium text-gray-800">
+                  <label htmlFor={`payment-kind-${orderId}`} className="mb-1 block text-sm font-semibold text-gray-800">
                     Kind
                   </label>
-                  <select id={`payment-kind-${orderId}`} className={SELECT_CLASS} {...register('kind')}>
+                  <select id={`payment-kind-${orderId}`} className={fieldClass} {...register('kind')}>
                     {PAYMENT_KINDS.map((k) => (
                       <option key={k} value={k}>
                         {PAYMENT_KIND_LABELS[k]}

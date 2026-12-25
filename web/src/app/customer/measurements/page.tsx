@@ -24,7 +24,7 @@ export default async function CustomerMeasurementsPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold text-gray-900">My measurements</h1>
+        <h1 className="text-3xl font-semibold text-gray-900">My measurements</h1>
         <p className="mt-1 text-sm text-gray-600">
           The shop uses these for your next order. Re-measuring keeps your old measurements in the history.
         </p>

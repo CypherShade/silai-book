@@ -75,8 +75,8 @@ export default function OrderActions({ orderId, status, balance }: OrderActionsP
   const yes = asking === 'cancelled' ? 'Yes, cancel order' : balance > 0 ? 'Deliver anyway' : 'Yes, delivered';
 
   return (
-    <div role="group" aria-label="Confirm" className="w-full space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
-      <p className="text-sm font-medium text-amber-950">{question}</p>
+    <div role="group" aria-label="Confirm" className="w-full animate-open space-y-3 rounded-xl border border-tape-200 bg-tape-50 p-4">
+      <p className="text-sm font-medium text-tape-900">{question}</p>
       <Input label="Note (optional)" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />
       <div className="flex flex-wrap gap-2">
         <Button variant={asking === 'cancelled' || balance > 0 ? 'danger' : 'primary'} loading={saving} onClick={confirm}>

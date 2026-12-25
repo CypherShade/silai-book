@@ -226,7 +226,7 @@ flowchart LR
     SV -- "SQL (pg)" --> DB
     RH -- "upload stream" --> CL
     RH -- "logs" --> LOGS
-    Q -- "GET /s?o=&p=" --> SL
+    Q -- "GET /s?t=" --> SL
     SL -- "read-only SQL" --> DB
 ```
 
@@ -661,7 +661,7 @@ Base URL: `http://localhost:3000/api` · Auth: `httpOnly` JWT cookie set by `/ap
 
 | Method | Endpoint | Access |
 | --- | --- | --- |
-| `GET` | `/s?o=SB-1042&p=4417` | Public (order number + last 4 phone digits) |
+| `GET` | `/s?t=<status_token>` | Anyone with the slip's QR link (random token per order) |
 | `GET` | `/health` | Public |
 
 </details>
@@ -762,6 +762,7 @@ erDiagram
     ORDERS {
         int id PK
         text order_no UK
+        uuid status_token UK
         int customer_id FK
         date due_date
         text status
@@ -863,7 +864,7 @@ stateDiagram-v2
 | Server code leaking to the browser | Everything in `src/server` imports `server-only` |
 | Unauthorized access | `middleware.ts` guards page areas; `withHandler()` checks role and ownership on every API route |
 | Leaked secrets | `.env` in `.gitignore`; no `NEXT_PUBLIC_` secrets |
-| Order enumeration | Status page needs order number **and** last 4 phone digits; same 404 for both wrong cases |
+| Order enumeration | Status page opens only with the order's random `status_token` (122 bits, printed in the slip's QR code); order numbers and phone digits open nothing |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

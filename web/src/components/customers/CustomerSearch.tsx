@@ -8,6 +8,8 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
+import Icon from '@/components/ui/Icon';
+import { fieldClass } from '@/components/ui/Input';
 import { useDebounce } from '@/lib/useDebounce';
 
 const DEBOUNCE_MS = 300;
@@ -34,6 +36,7 @@ export default function CustomerSearch({ defaultQuery }: { defaultQuery: string 
       <label htmlFor="customer-search" className="sr-only">
         Search customers
       </label>
+      <Icon name="search" className="pointer-events-none absolute top-3 left-3 size-5 text-gray-400" />
       <input
         id="customer-search"
         type="search"
@@ -42,11 +45,11 @@ export default function CustomerSearch({ defaultQuery }: { defaultQuery: string 
         placeholder="Search by name or phone"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        className="block h-10 w-full rounded-lg border border-gray-300 bg-white px-3 pr-10 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-2 focus:outline-teal-700"
+        className={`${fieldClass} pr-10 pl-10`}
       />
       {isPending && (
         <span
-          className="absolute right-3 top-3 size-4 animate-spin rounded-full border-2 border-teal-700 border-t-transparent"
+          className="absolute right-3 top-3.5 size-4 animate-spin rounded-full border-2 border-brand-700 border-t-transparent"
           aria-label="Searching"
           role="status"
         />

@@ -22,10 +22,12 @@ import type { Shop } from '@/lib/validators/shop';
 const MARGIN = 36;
 const QR_SIZE = 96;
 
-/** The page the QR code opens: order number + last 4 digits of the phone. */
-export function statusUrl(orderNo: string, phone: string): string {
-  const query = new URLSearchParams({ o: orderNo, p: phone.slice(-4) });
-  return `${env().STATUS_BASE_URL}/s?${query}`;
+/**
+ * The page the QR code opens. The token is the only key to it, and it stays in
+ * the query string because status-lookup logs paths without their query.
+ */
+export function statusUrl(statusToken: string): string {
+  return `${env().STATUS_BASE_URL}/s?${new URLSearchParams({ t: statusToken })}`;
 }
 
 /**
@@ -40,8 +42,8 @@ export function printable(text: string): string {
 }
 
 /** Draws the slip and returns the finished document, ready to be streamed. */
-export async function createSlip(order: BookedOrder, shop: Pick<Shop, 'name' | 'phone' | 'address'>): Promise<PDFKit.PDFDocument> {
-  const qr = await QRCode.toBuffer(statusUrl(order.orderNo, order.customer.phone), { margin: 0, width: QR_SIZE * 4 });
+export async function createSlip(order: BookedOrder, shop: Pick<Shop, 'name' | 'phone' | 'address'>, statusToken: string): Promise<PDFKit.PDFDocument> {
+  const qr = await QRCode.toBuffer(statusUrl(statusToken), { margin: 0, width: QR_SIZE * 4 });
 
   const doc = new PDFDocument({ size: 'A5', margin: MARGIN, info: { Title: `Order ${order.orderNo}` } });
   const width = doc.page.width - 2 * MARGIN;
@@ -104,8 +106,8 @@ export async function createSlip(order: BookedOrder, shop: Pick<Shop, 'name' | '
 }
 
 /** The slip as a streamed HTTP response, opened in the browser's PDF viewer. */
-export async function streamSlip(order: BookedOrder, shop: Pick<Shop, 'name' | 'phone' | 'address'>): Promise<Response> {
-  const doc = await createSlip(order, shop);
+export async function streamSlip(order: BookedOrder, shop: Pick<Shop, 'name' | 'phone' | 'address'>, statusToken: string): Promise<Response> {
+  const doc = await createSlip(order, shop, statusToken);
   doc.on('error', (error) => logger.error('slip failed', { error, orderId: order.id }));
   const body = Readable.toWeb(doc as unknown as Readable) as unknown as ReadableStream<Uint8Array>;
   return new Response(body, {

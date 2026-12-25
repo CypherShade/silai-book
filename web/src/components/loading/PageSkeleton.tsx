@@ -22,11 +22,11 @@ export default function PageSkeleton({ label, width, stats = 0, cards }: PageSke
     <div role="status" className={`mx-auto space-y-6 ${width}`}>
       <span className="sr-only">{label}…</span>
       <div aria-hidden="true" className="animate-pulse space-y-6 motion-reduce:animate-none">
-        <div className="h-8 w-48 rounded-lg bg-gray-200" />
+        <div className="h-8 w-48 rounded-xl bg-gray-200" />
         {stats > 0 && (
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {Array.from({ length: stats }, (_, i) => (
-              <div key={i} className="h-24 rounded-xl border border-gray-200 bg-white p-4">
+              <div key={i} className="h-24 rounded-2xl border border-gray-200 bg-white p-4">
                 <div className="h-4 w-20 rounded bg-gray-100" />
                 <div className="mt-3 h-6 w-24 rounded bg-gray-200" />
               </div>
@@ -34,7 +34,7 @@ export default function PageSkeleton({ label, width, stats = 0, cards }: PageSke
           </div>
         )}
         {cards.map((height, i) => (
-          <div key={i} className={`rounded-xl border border-gray-200 bg-white p-5 shadow-sm ${height}`}>
+          <div key={i} className={`rounded-2xl border border-gray-200 bg-white p-5 ${height}`}>
             <div className="h-5 w-40 rounded bg-gray-200" />
             <div className="mt-5 h-4 w-full rounded bg-gray-100" />
             <div className="mt-3 h-4 w-5/6 rounded bg-gray-100" />

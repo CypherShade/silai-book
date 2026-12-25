@@ -1,10 +1,13 @@
 // http.createServer + URL: GET /s and /health [A]
 //
 // Public order status page reached by scanning the QR code on an order slip.
-//   GET /s                    -> lookup form
-//   GET /s?o=SB-1042&p=4417   -> status of order SB-1042, if 4417 matches the
-//                                last 4 digits of the customer's phone
+//   GET /s?t=<status_token>   -> status of the order with this secret token
+//   GET /s                    -> "scan the QR code on your slip"
 //   GET /health               -> liveness check (no database call)
+//
+// The token (orders.status_token, a random UUID) is the only way in. Order
+// numbers and phone digits can be guessed or known by others, so they open
+// nothing, and neither do links from slips printed before the token existed.
 //
 // Read-only: it only runs SELECTs against the shared database. Built on Node's
 // native http module on purpose; its only dependency is "pg".
@@ -29,8 +32,7 @@ const CLIENT_IP_HEADER = (process.env.CLIENT_IP_HEADER || '').trim().toLowerCase
 const RATE_LIMIT_MAX = 10; // lookups per IP...
 const RATE_LIMIT_WINDOW_MS = 60_000; // ...per minute
 
-const ORDER_NO_RE = /^SB-\d{1,10}$/;
-const PHONE_LAST4_RE = /^\d{4}$/;
+const TOKEN_RE = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 if (!DATABASE_URL) {
   console.error('[status-lookup] DATABASE_URL is not set. Add it to .env.');
@@ -55,12 +57,8 @@ pool.on('error', (err) => {
   log('warn', 'idle db client error', { message: err.message });
 });
 
-/**
- * Returns the order, or null when the order number does not exist OR the phone
- * digits do not match. Both cases look the same to the caller so nobody can
- * discover which order numbers exist.
- */
-async function findOrder(orderNo, phoneLast4) {
+/** Returns the order with this secret token, or null. */
+async function findOrder(token) {
   const { rows } = await pool.query(
     `SELECT o.id,
             o.order_no,
@@ -70,10 +68,8 @@ async function findOrder(orderNo, phoneLast4) {
             COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.order_id = o.id), 0)::int AS paid,
             (SELECT s.name FROM shop s LIMIT 1) AS shop_name
        FROM orders o
-       JOIN users u ON u.id = o.customer_id
-      WHERE o.order_no = $1
-        AND right(regexp_replace(u.phone, '\\D', '', 'g'), 4) = $2`,
-    [orderNo, phoneLast4],
+      WHERE o.status_token = $1`,
+    [token],
   );
   const order = rows[0];
   if (!order) return null;
@@ -204,57 +200,45 @@ function layout({ title, body, nonce, shopName }) {
 <meta name="robots" content="noindex">
 <title>${escapeHtml(title)}</title>
 <style nonce="${nonce}">
-  :root { color-scheme: light dark; --accent: #0f766e; --muted: #6b7280; --line: #e5e7eb; --card: #fff; --bg: #f3f4f6; }
-  @media (prefers-color-scheme: dark) { :root { --line: #374151; --card: #1f2937; --bg: #111827; --muted: #9ca3af; } }
+  :root { color-scheme: light dark; --ink: #231b4d; --accent: #352a6b; --thread: #2aa596; --muted: #5b547c; --line: #e2def0; --rest: #c9c3de; --card: #fff; --bg: #f5f4fa; --error: #b91c1c; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #f1eff9; --accent: #cbc4e4; --thread: #6cc8bd; --muted: #b5aed0; --line: #463f68; --rest: #5d4f99; --card: #2a2157; --bg: #1a143b; --error: #fca5a5; } }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); }
-  main { max-width: 480px; margin: 0 auto; padding: 24px 16px; }
-  .brand { font-weight: 700; color: var(--accent); margin: 0 0 16px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
-  h1 { font-size: 1.25rem; margin: 0 0 4px; }
-  .muted { color: var(--muted); font-size: .9rem; }
-  .badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-weight: 600; background: #ccfbf1; color: #115e59; margin: 12px 0; }
-  .badge.ready { background: #dcfce7; color: #166534; }
-  .badge.cancelled { background: #fee2e2; color: #991b1b; }
-  .steps { display: flex; gap: 4px; margin: 8px 0 4px; list-style: none; padding: 0; }
-  .steps li { flex: 1; height: 6px; border-radius: 3px; background: var(--line); }
-  .steps li.done { background: var(--accent); }
-  .step-names { display: flex; justify-content: space-between; font-size: .7rem; color: var(--muted); }
-  table { width: 100%; border-collapse: collapse; margin-top: 16px; }
-  th, td { text-align: left; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 480px; margin: 0 auto; padding: 24px 16px 40px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.2rem; margin: 0 0 20px; }
+  .brand svg { height: 32px; width: auto; flex: none; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 24px 20px; }
+  h1 { font-size: 1.6rem; line-height: 1.2; margin: 0 0 4px; }
+  .muted { color: var(--muted); font-size: .95rem; margin: 0; }
+  .state { font-size: 1.15rem; font-weight: 700; margin: 20px 0 0; }
+  .state.cancelled { color: var(--error); }
+  .hint { margin: 2px 0 0; }
+  .seam { position: relative; height: 26px; margin: 20px 10% 0; }
+  .stitch { position: absolute; left: 0; top: 11px; height: 3px; width: 100%; background: repeating-linear-gradient(90deg, var(--rest) 0 8px, transparent 8px 13px); }
+  .sewn { background: repeating-linear-gradient(90deg, var(--thread) 0 8px, transparent 8px 13px); animation: sew 1.4s cubic-bezier(.6,0,.2,1) both; }
+  .at-0 { width: 0; } .at-1 { width: 25%; } .at-2 { width: 50%; } .at-3 { width: 75%; } .at-4 { width: 100%; }
+  .sewn svg { position: absolute; right: -24px; top: -10px; width: 30px; height: 24px; }
+  .needle { fill: var(--accent); } .eye { fill: var(--card); }
+  @keyframes sew { from { width: 0; } }
+  .step-names { display: grid; grid-template-columns: repeat(5, 1fr); text-align: center; font-size: .75rem; color: var(--muted); }
+  .step-names .now { color: var(--ink); font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; margin-top: 24px; }
+  th { font-weight: 400; font-size: .9rem; color: var(--muted); }
+  th, td { text-align: left; padding: 10px 0; border-bottom: 1px solid var(--line); }
   td:last-child, th:last-child { text-align: right; }
-  dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 16px 0 0; }
-  dd { margin: 0; text-align: right; font-weight: 600; }
-  label { display: block; font-weight: 600; margin: 12px 0 4px; }
-  input { width: 100%; padding: 10px 12px; font-size: 1rem; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; }
-  button { margin-top: 16px; width: 100%; padding: 12px; font-size: 1rem; font-weight: 600; border: 0; border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer; }
-  .error { color: #b91c1c; margin: 0 0 8px; }
-  a { color: var(--accent); }
+  dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 16px 0 0; }
+  dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .due { font-size: 1.15rem; font-weight: 700; }
+  @media (prefers-reduced-motion: reduce) { .sewn { animation: none; } }
 </style>
 </head>
 <body>
 <main>
-<p class="brand">${escapeHtml(shopName || 'SilaiBook')}</p>
+<p class="brand"><svg viewBox="0 0 48 40" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h17q4 0 4 4 0-4 4-4h17v27H28q-4 0-4 4 0-4-4-4H3Z" fill="#fff" stroke="#7f73b3" stroke-width="2.5"/><path d="M37 6h8v27h-8Z" fill="#f2a92f" stroke="#7f73b3" stroke-width="2.5"/><path d="M37.5 12h3.5M37.5 17h4.5M37.5 22h3.5M37.5 27h4.5" stroke="#352a6b" stroke-width="1.8"/><path d="M8 18q5-7 10-1t13-2" stroke="#2aa596" stroke-width="2.8"/><path d="M16 28 30 11" stroke="#352a6b" stroke-width="2.8"/></svg>${escapeHtml(shopName || 'SilaiBook')}</p>
 ${body}
 </main>
 </body>
 </html>`;
-}
-
-function formPage({ nonce, orderNo = '', error = '' }) {
-  const body = `<div class="card">
-  <h1>Check your order</h1>
-  <p class="muted">Enter the order number from your slip and the last 4 digits of your phone number.</p>
-  ${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
-  <form method="get" action="/s">
-    <label for="o">Order number</label>
-    <input id="o" name="o" value="${escapeHtml(orderNo)}" placeholder="SB-1042" autocomplete="off" required>
-    <label for="p">Last 4 digits of phone</label>
-    <input id="p" name="p" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="4417" autocomplete="off" required>
-    <button type="submit">Check status</button>
-  </form>
-</div>`;
-  return layout({ title: 'Check your order', body, nonce });
 }
 
 function orderPage({ nonce, order }) {
@@ -266,10 +250,16 @@ function orderPage({ nonce, order }) {
 
   const steps = cancelled
     ? ''
-    : `<ol class="steps" aria-hidden="true">${STEPS.map(
-        (_, i) => `<li class="${i <= stepIndex ? 'done' : ''}"></li>`,
-      ).join('')}</ol>
-  <div class="step-names" aria-hidden="true">${STEPS.map((s) => `<span>${escapeHtml(STATUS_LABELS[s].split(' ')[0])}</span>`).join('')}</div>`;
+    : `<div class="seam" aria-hidden="true"><div class="stitch"></div><div class="stitch sewn at-${Math.max(0, stepIndex)}">
+    <svg viewBox="0 0 30 24"><path class="needle" d="M1 13.5 24 9q5 0 4 3t-5 2Z"/><circle class="eye" cx="24" cy="11.7" r="1.3"/></svg></div></div>
+  <div class="step-names" aria-hidden="true">${STEPS.map((s, i) => `<span class="${i === stepIndex ? 'now' : ''}">${escapeHtml(STATUS_LABELS[s].split(' ')[0])}</span>`).join('')}</div>`;
+
+  const hint =
+    key === 'ready'
+      ? balance > 0
+        ? `Come and collect it. Please bring ${formatRs(balance)}.`
+        : 'Come and collect it. Everything is paid.'
+      : '';
 
   const items = order.items.length
     ? `<table>
@@ -283,23 +273,23 @@ function orderPage({ nonce, order }) {
   const body = `<div class="card">
   <h1>Order ${escapeHtml(order.order_no)}</h1>
   <p class="muted">Due ${escapeHtml(formatDate(order.due_date))}</p>
-  <span class="badge ${key === 'ready' ? 'ready' : cancelled ? 'cancelled' : ''}">${escapeHtml(statusLabel(order.status))}</span>
+  <p class="state ${cancelled ? 'cancelled' : ''}">${escapeHtml(statusLabel(order.status))}</p>
+  ${hint ? `<p class="muted hint">${escapeHtml(hint)}</p>` : ''}
   ${steps}
   ${items}
   <dl>
     <dt>Total</dt><dd>${escapeHtml(formatRs(order.total))}</dd>
     <dt>Paid</dt><dd>${escapeHtml(formatRs(order.paid))}</dd>
-    <dt>Balance due</dt><dd>${escapeHtml(formatRs(balance))}</dd>
+    <dt class="due">Balance due</dt><dd class="due">${escapeHtml(formatRs(balance))}</dd>
   </dl>
 </div>
-<p class="muted"><a href="/s">Check another order</a></p>`;
+`;
 
   return layout({ title: `Order ${order.order_no}`, body, nonce, shopName: order.shop_name });
 }
 
 function messagePage({ nonce, title, message }) {
-  const body = `<div class="card"><h1>${escapeHtml(title)}</h1><p class="muted">${escapeHtml(message)}</p>
-  <p><a href="/s">Back</a></p></div>`;
+  const body = `<div class="card"><h1>${escapeHtml(title)}</h1><p class="muted">${escapeHtml(message)}</p></div>`;
   return layout({ title, body, nonce });
 }
 
@@ -309,10 +299,10 @@ function messagePage({ nonce, title, message }) {
 
 function securityHeaders(nonce) {
   return {
-    'Content-Security-Policy': `default-src 'none'; style-src 'nonce-${nonce}'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,
+    'Content-Security-Policy': `default-src 'none'; style-src 'nonce-${nonce}'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'`,
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
-    // The URL carries phone digits: never leak it to other sites.
+    // The URL carries the secret token: never leak it to other sites.
     'Referrer-Policy': 'no-referrer',
     'Cache-Control': 'no-store',
   };
@@ -350,12 +340,23 @@ function log(level, msg, fields = {}) {
 // ---------------------------------------------------------------------------
 
 async function handleLookup(req, res, url, nonce) {
-  const rawOrder = (url.searchParams.get('o') ?? '').trim().toUpperCase();
-  const rawPhone = (url.searchParams.get('p') ?? '').trim();
+  const token = (url.searchParams.get('t') ?? '').trim();
 
-  // No query: show the empty form (e.g. someone typed the URL by hand).
-  if (!rawOrder && !rawPhone) {
-    return sendHtml(req, res, 200, formPage({ nonce }), nonce);
+  if (!token) {
+    // A slip printed before the token existed: ?o=SB-1042&p=4417
+    const oldSlip = url.searchParams.has('o');
+    const html = oldSlip
+      ? messagePage({
+          nonce,
+          title: 'This slip is out of date',
+          message: 'To keep orders private, its QR code no longer works. Ask the shop for a new slip, or log in to see your orders.',
+        })
+      : messagePage({
+          nonce,
+          title: 'Scan the code on your slip',
+          message: 'The QR code on your order slip opens your order here. If you lost the slip, ask the shop for a new one.',
+        });
+    return sendHtml(req, res, oldSlip ? 410 : 200, html, nonce);
   }
 
   // Only real lookup attempts count against the limit.
@@ -365,14 +366,13 @@ async function handleLookup(req, res, url, nonce) {
     return sendHtml(req, res, 429, html, nonce, { 'Retry-After': String(limit.retryAfterSec) });
   }
 
-  if (!ORDER_NO_RE.test(rawOrder) || !PHONE_LAST4_RE.test(rawPhone)) {
-    const html = formPage({ nonce, orderNo: rawOrder, error: 'Enter an order number like SB-1042 and exactly 4 digits.' });
-    return sendHtml(req, res, 400, html, nonce);
-  }
-
-  const order = await findOrder(rawOrder, rawPhone);
+  const order = TOKEN_RE.test(token) ? await findOrder(token) : null;
   if (!order) {
-    const html = formPage({ nonce, orderNo: rawOrder, error: 'No order found with that number and phone. Please check your slip.' });
+    const html = messagePage({
+      nonce,
+      title: 'Order not found',
+      message: 'Scan the QR code on your slip again. If it still does not open, ask the shop for a new slip.',
+    });
     return sendHtml(req, res, 404, html, nonce);
   }
 
@@ -411,7 +411,7 @@ const server = http.createServer(async (req, res) => {
   res.setHeader('X-Request-Id', requestId);
 
   res.on('finish', () => {
-    // Log the path only: the query string holds phone digits.
+    // Log the path only: the query string holds the secret token.
     const path = (req.url ?? '').split('?')[0];
     log('info', 'request', { requestId, method: req.method, path, status: res.statusCode, ms: Date.now() - started });
   });

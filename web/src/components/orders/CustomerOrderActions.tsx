@@ -10,7 +10,7 @@
 'use client';
 
 import { useState } from 'react';
-import Button from '@/components/ui/Button';
+import Button, { buttonClass } from '@/components/ui/Button';
 import { api, errorMessage } from '@/lib/apiClient';
 import { useRefresh } from '@/lib/useRefresh';
 
@@ -47,8 +47,8 @@ export default function CustomerOrderActions({ orderId, orderNo, status }: Custo
   return (
     <div className="mt-3 border-t border-gray-100 pt-3">
       {asking ? (
-        <div role="group" aria-label={`Cancel ${orderNo}`} className="space-y-3 rounded-lg bg-amber-50 p-3">
-          <p className="text-sm font-medium text-amber-950">Cancel {orderNo}? This cannot be undone.</p>
+        <div role="group" aria-label={`Cancel ${orderNo}`} className="animate-open space-y-3 rounded-xl bg-tape-50 p-3">
+          <p className="text-sm font-medium text-tape-900">Cancel {orderNo}? This cannot be undone.</p>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="danger" loading={saving} onClick={cancel}>
               Yes, cancel order
@@ -66,7 +66,7 @@ export default function CustomerOrderActions({ orderId, orderNo, status }: Custo
             target="_blank"
             rel="noreferrer"
             aria-label={`Slip for ${orderNo}`}
-            className="inline-flex h-8 items-center rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 hover:bg-gray-50"
+            className={buttonClass('secondary', 'sm')}
           >
             View slip
           </a>

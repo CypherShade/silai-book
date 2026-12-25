@@ -17,14 +17,7 @@ export default async function OwnerKarigarsPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <h1 className="text-2xl font-semibold text-gray-900">Karigars</h1>
-
-      <Card title="Add karigar">
-        <p className="-mt-2 mb-4 text-sm text-gray-600">
-          The karigar logs in with this phone and password to see their pieces.
-        </p>
-        <KarigarForm />
-      </Card>
+      <h1 className="text-3xl font-semibold text-gray-900">Karigars</h1>
 
       <Card title={`All karigars (${karigars.length})`}>
         {karigars.length === 0 ? (
@@ -36,6 +29,13 @@ export default async function OwnerKarigarsPage() {
             ))}
           </ul>
         )}
+      </Card>
+
+      <Card title="Add karigar">
+        <p className="-mt-2 mb-4 text-sm text-gray-600">
+          The karigar logs in with this phone and password to see their pieces.
+        </p>
+        <KarigarForm />
       </Card>
     </div>
   );

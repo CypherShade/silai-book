@@ -48,7 +48,7 @@ export default async function OwnerOrdersNewPage({ searchParams }: { searchParam
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold text-gray-900">New order</h1>
+        <h1 className="text-3xl font-semibold text-gray-900">New order</h1>
         <p className="text-sm text-gray-600">
           Pick the customer and pieces, then a due date the shop has room for. The day&apos;s capacity is checked again
           when you book.
@@ -56,7 +56,7 @@ export default async function OwnerOrdersNewPage({ searchParams }: { searchParam
       </header>
 
       {garmentTypes.length === 0 ? (
-        <p className="rounded-lg bg-amber-50 p-4 text-sm text-amber-900">
+        <p className="rounded-xl bg-tape-50 p-4 text-sm text-tape-900">
           No garment types are switched on.{' '}
           <Link href="/owner/settings" className="font-medium underline">
             Add them in Settings

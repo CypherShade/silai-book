@@ -8,8 +8,9 @@
 
 import { useEffect, useState } from 'react';
 import Button from '@/components/ui/Button';
-import Input from '@/components/ui/Input';
+import Input, { fieldClass } from '@/components/ui/Input';
 import OrderCard from '@/components/board/OrderCard';
+import Icon from '@/components/ui/Icon';
 import { statusLabel } from '@/lib/format';
 import { useDebounce } from '@/lib/useDebounce';
 import { ORDER_STATUSES } from '@/lib/validators/order';
@@ -20,14 +21,22 @@ import { assignItem, COLUMN_LIMIT, fetchBoard, moveItem, NO_FILTERS, type BoardF
 /** Left to right in the order of the work; alteration sits next to stitching, where it goes back to. */
 const COLUMNS = ['booked', 'cutting', 'stitching', 'alteration_requested', 'ready', 'delivered', 'cancelled'];
 
-const SELECT_CLASS =
-  'block h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 focus:outline-2 focus:outline-teal-700';
+export interface OrdersBoardProps {
+  karigars: KarigarOption[];
+  today: string;
+  /** Column to open on, '' for all of them. */
+  initialStatus?: string;
+}
 
-export default function OrdersBoard({ karigars, today }: { karigars: KarigarOption[]; today: string }) {
+export default function OrdersBoard({ karigars, today, initialStatus = '' }: OrdersBoardProps) {
   const dispatch = useAppDispatch();
   const { orders, status, error, savingItemId, actionError } = useAppSelector((s) => s.orders);
 
-  const [filters, setFilters] = useState<BoardFilters>(NO_FILTERS);
+  const [filters, setFilters] = useState<BoardFilters>({ ...NO_FILTERS, status: initialStatus });
+  // Phones: the filters fold away so the orders come first.
+  const [showFilters, setShowFilters] = useState(false);
+  // The last card a button was pressed on, and its column then: it settles in when it arrives in the next one.
+  const [moved, setMoved] = useState<{ id: number; from: string } | null>(null);
   const set = (change: Partial<BoardFilters>) => setFilters((old) => ({ ...old, ...change }));
   // Typing a search waits for a pause; the other filters apply at once.
   const search = useDebounce(filters.search.trim(), 300);
@@ -43,7 +52,16 @@ export default function OrdersBoard({ karigars, today }: { karigars: KarigarOpti
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 rounded-xl border border-gray-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto] lg:items-end">
+      <div className="sm:hidden">
+        <Button variant="secondary" fullWidth aria-expanded={showFilters} aria-controls="board-filters" onClick={() => setShowFilters((s) => !s)}>
+          <Icon name="filter" />
+          {showFilters ? 'Hide filters' : isFiltered ? 'Search and filter (on)' : 'Search and filter'}
+        </Button>
+      </div>
+      <div
+        id="board-filters"
+        className={`${showFilters ? 'grid' : 'hidden'} gap-3 rounded-2xl border border-gray-200 bg-white p-4 sm:grid sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto] lg:items-end`}
+      >
         <Input
           label="Search"
           type="search"
@@ -55,10 +73,10 @@ export default function OrdersBoard({ karigars, today }: { karigars: KarigarOpti
         />
         <Input label="Due date" type="date" value={due} onChange={(e) => set({ due: e.target.value })} />
         <div>
-          <label htmlFor="board-status" className="mb-1 block text-sm font-medium text-gray-800">
+          <label htmlFor="board-status" className="mb-1 block text-sm font-semibold text-gray-800">
             Status
           </label>
-          <select id="board-status" className={SELECT_CLASS} value={column} onChange={(e) => set({ status: e.target.value })}>
+          <select id="board-status" className={fieldClass} value={column} onChange={(e) => set({ status: e.target.value })}>
             <option value="">All</option>
             {ORDER_STATUSES.map((s) => (
               <option key={s} value={s}>
@@ -68,10 +86,10 @@ export default function OrdersBoard({ karigars, today }: { karigars: KarigarOpti
           </select>
         </div>
         <div>
-          <label htmlFor="board-karigar" className="mb-1 block text-sm font-medium text-gray-800">
+          <label htmlFor="board-karigar" className="mb-1 block text-sm font-semibold text-gray-800">
             Karigar
           </label>
-          <select id="board-karigar" className={SELECT_CLASS} value={karigar} onChange={(e) => set({ karigar: e.target.value })}>
+          <select id="board-karigar" className={fieldClass} value={karigar} onChange={(e) => set({ karigar: e.target.value })}>
             <option value="">All</option>
             {karigars.map((k) => (
               <option key={k.id} value={k.id}>
@@ -86,12 +104,12 @@ export default function OrdersBoard({ karigars, today }: { karigars: KarigarOpti
       </div>
 
       {actionError && (
-        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+        <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">
           {actionError}
         </p>
       )}
       {status === 'failed' && (
-        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">
           <span>{error}</span>
           <Button size="sm" variant="secondary" onClick={reload}>
             Try again
@@ -100,20 +118,27 @@ export default function OrdersBoard({ karigars, today }: { karigars: KarigarOpti
       )}
 
       {firstLoad ? (
-        <p role="status" className="text-sm text-gray-600">
-          Loading orders…
-        </p>
+        <div role="status" className="flex gap-3 overflow-hidden">
+          <span className="sr-only">Loading orders…</span>
+          {COLUMNS.slice(0, 4).map((c) => (
+            <div key={c} aria-hidden="true" className="w-[82vw] max-w-72 shrink-0 animate-pulse rounded-2xl bg-gray-100 p-3 md:w-68">
+              <div className="mb-3 h-6 w-24 rounded bg-gray-200" />
+              <div className="h-44 rounded-xl bg-white" />
+            </div>
+          ))}
+        </div>
       ) : (
         <div
-          className={`flex gap-3 overflow-x-auto pb-4 ${status === 'loading' ? 'opacity-60' : ''}`}
+          className={`-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-4 transition-opacity md:mx-0 md:snap-none md:px-0 ${status === 'loading' ? 'opacity-60' : ''}`}
           aria-busy={status === 'loading'}
         >
           {COLUMNS.filter((c) => column === '' || c === column).map((c) => {
             const inColumn = orders.filter((o) => o.status === c);
             return (
-              <section key={c} aria-label={statusLabel(c)} className="w-64 shrink-0 rounded-xl bg-gray-100 p-3">
-                <h2 className="mb-3 text-sm font-semibold text-gray-900">
-                  {statusLabel(c)} <span className="font-normal text-gray-600">({inColumn.length})</span>
+              <section key={c} aria-label={statusLabel(c)} className="w-[82vw] max-w-72 shrink-0 snap-start rounded-2xl bg-gray-100 p-3 md:w-68">
+                <h2 className="mb-3 flex items-center justify-between px-1 font-semibold text-gray-900">
+                  {statusLabel(c)}
+                  <span className="rounded-md bg-white px-2 text-sm tabular-nums text-gray-700">{inColumn.length}</span>
                 </h2>
                 <div className="space-y-3">
                   {inColumn.map((o) => (
@@ -123,11 +148,15 @@ export default function OrdersBoard({ karigars, today }: { karigars: KarigarOpti
                       karigars={karigars}
                       today={today}
                       savingItemId={savingItemId}
-                      onMove={(orderId, itemId, to) => void dispatch(moveItem({ orderId, itemId, status: to }))}
+                      arrived={moved?.id === o.id && moved.from !== o.status}
+                      onMove={(orderId, itemId, to) => {
+                        setMoved({ id: orderId, from: o.status });
+                        void dispatch(moveItem({ orderId, itemId, status: to }));
+                      }}
                       onAssign={(orderId, itemId, karigarId) => void dispatch(assignItem({ orderId, itemId, karigarId }))}
                     />
                   ))}
-                  {inColumn.length === 0 && <p className="text-sm text-gray-600">No orders</p>}
+                  {inColumn.length === 0 && <p className="rounded-xl border border-dashed border-gray-300 px-3 py-6 text-center text-sm text-gray-600">No orders here</p>}
                   {inColumn.length >= COLUMN_LIMIT && (
                     <p className="text-xs text-gray-600">Only the first {COLUMN_LIMIT} are shown. Search or filter to find others.</p>
                   )}

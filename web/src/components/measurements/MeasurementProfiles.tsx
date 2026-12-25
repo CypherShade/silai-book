@@ -10,7 +10,9 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import Button from '@/components/ui/Button';
+import GarmentIcon from '@/components/ui/GarmentIcon';
 import MeasurementForm, { type GarmentOption, type MeasurementFormMode } from '@/components/measurements/MeasurementForm';
+import Icon from '@/components/ui/Icon';
 import { formatDate } from '@/lib/format';
 import { formatMeasurement, type MeasurementProfile } from '@/lib/validators/garments';
 
@@ -40,9 +42,9 @@ function Values({ profile }: { profile: MeasurementProfile }) {
   return (
     <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3 lg:grid-cols-5">
       {rows.map((r) => (
-        <div key={r.key} className="flex justify-between gap-2 border-b border-dotted border-gray-200 py-1">
+        <div key={r.key} className="flex justify-between gap-2 border-b border-dotted border-gray-300 py-1.5">
           <dt className="text-gray-600">{r.label}</dt>
-          <dd className="font-medium tabular-nums text-gray-900">{formatMeasurement(profile.measurements[r.key], r.unit)}</dd>
+          <dd className="whitespace-nowrap font-semibold tabular-nums text-gray-900">{formatMeasurement(profile.measurements[r.key], r.unit)}</dd>
         </div>
       ))}
     </dl>
@@ -68,7 +70,7 @@ export default function MeasurementProfiles({ customerId, profiles, garmentTypes
   function done(profile: MeasurementProfile) {
     const what = mode?.kind === 'edit' ? 'corrected' : 'saved';
     setMode(null);
-    setSaved(`${profile.garmentName} · ${profile.label} ${what}.`);
+    setSaved(`${profile.garmentName} for ${profile.label} ${what}.`);
     router.refresh();
   }
 
@@ -82,13 +84,14 @@ export default function MeasurementProfiles({ customerId, profiles, garmentTypes
         </p>
         {mode?.kind !== 'new' && garmentTypes.length > 0 && (
           <Button size="sm" onClick={() => open({ kind: 'new' })}>
+            <Icon name="plus" className="size-4" />
             Add measurements
           </Button>
         )}
       </div>
 
       {saved && (
-        <p role="status" className="text-sm text-teal-700">
+        <p role="status" className="text-sm font-medium text-thread-700">
           {saved}
         </p>
       )}
@@ -108,13 +111,16 @@ export default function MeasurementProfiles({ customerId, profiles, garmentTypes
           const history = historyOf(p);
           const editing = mode && mode.kind !== 'new' && mode.profile.id === p.id ? mode : null;
           return (
-            <li key={p.id} className="rounded-xl border border-gray-200 p-4" data-profile-id={p.id}>
+            <li key={p.id} className="rounded-2xl border border-gray-200 p-4" data-profile-id={p.id}>
               <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <h3 className="text-sm font-semibold text-gray-900">
-                    {p.garmentName} <span className="font-normal text-gray-500">· {p.label}</span>
-                  </h3>
-                  <p className="text-xs text-gray-500">Taken {takenOn(p.takenAt)}</p>
+                <div className="flex items-center gap-3">
+                  <GarmentIcon garment={p.garmentCode} />
+                  <div>
+                    <h3 className="text-lg leading-tight font-semibold text-gray-900">
+                      {p.garmentName} <span className="font-normal text-gray-600">for {p.label}</span>
+                    </h3>
+                    <p className="text-sm text-gray-600">Taken {takenOn(p.takenAt)}</p>
+                  </div>
                 </div>
                 {!editing && (
                   <div className="flex gap-2">
@@ -146,11 +152,11 @@ export default function MeasurementProfiles({ customerId, profiles, garmentTypes
 
               {history.length > 0 && (
                 <details className="mt-3 text-sm">
-                  <summary className="cursor-pointer text-teal-700">History ({history.length})</summary>
+                  <summary className="py-1 font-medium text-brand-700">History ({history.length})</summary>
                   <ul className="mt-2 space-y-3 border-l-2 border-gray-100 pl-3">
                     {history.map((h) => (
                       <li key={h.id}>
-                        <p className="mb-1 text-xs text-gray-500">Taken {takenOn(h.takenAt)}</p>
+                        <p className="mb-1 text-xs text-gray-600">Taken {takenOn(h.takenAt)}</p>
                         <Values profile={h} />
                         {h.notes && <p className="mt-1 text-xs text-gray-600">Notes: {h.notes}</p>}
                       </li>

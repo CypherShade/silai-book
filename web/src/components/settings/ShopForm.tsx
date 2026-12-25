@@ -60,7 +60,7 @@ export default function ShopForm({ shop }: { shop: Shop | null }) {
           Save settings
         </Button>
         {message && (
-          <p role="status" className={message.kind === 'ok' ? 'text-sm text-teal-700' : 'text-sm text-red-600'}>
+          <p role="status" className={message.kind === 'ok' ? 'text-sm text-thread-700' : 'text-sm text-red-600'}>
             {message.text}
           </p>
         )}

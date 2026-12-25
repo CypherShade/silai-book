@@ -523,6 +523,16 @@ export async function getBookedOrder(id: number): Promise<BookedOrder> {
 }
 
 /**
+ * The secret in the slip's QR link. Kept out of BookedOrder, so it is only ever
+ * printed on the slip and never part of an API answer.
+ */
+export async function getStatusToken(orderId: number): Promise<string> {
+  const { rows } = await db.query<{ status_token: string }>('SELECT status_token FROM orders WHERE id = $1', [orderId]);
+  if (!rows[0]) throw AppError.notFound('Order not found', 'ORDER_NOT_FOUND');
+  return rows[0].status_token;
+}
+
+/**
  * GET /api/orders/:id. The owner sees any order and a customer their own. A
  * karigar must have a piece in it, and gets only their pieces, without money
  * or the customer's phone. 403 otherwise, 404 if the order doesn't exist.
