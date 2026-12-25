@@ -1,17 +1,17 @@
 // Shop details + daily capacity form (Client Component) [A]
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import { api, errorMessage } from '@/lib/apiClient';
+import { useRefresh } from '@/lib/useRefresh';
 import { shopSchema, type Shop, type ShopInput, type ShopUpdate } from '@/lib/validators/shop';
 
 export default function ShopForm({ shop }: { shop: Shop | null }) {
-  const router = useRouter();
+  const { refresh } = useRefresh();
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
   const {
@@ -35,7 +35,7 @@ export default function ShopForm({ shop }: { shop: Shop | null }) {
       const { shop: saved } = await api.put<{ shop: Shop }>('/shop', values);
       reset({ name: saved.name, phone: saved.phone ?? '', address: saved.address ?? '', dailyCapacity: saved.dailyCapacity });
       setMessage({ kind: 'ok', text: 'Settings saved.' });
-      router.refresh();
+      refresh();
     } catch (err) {
       setMessage({ kind: 'error', text: errorMessage(err) });
     }

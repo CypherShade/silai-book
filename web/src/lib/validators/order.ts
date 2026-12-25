@@ -7,6 +7,7 @@
 // No server-only imports here: this file is bundled for the browser too.
 
 import { z } from 'zod';
+import { MAX_ID } from '@/lib/validators/id';
 import { garmentCodeSchema, isoDateSchema } from '@/lib/validators/shop';
 
 /** Most pieces one order may carry (a whole wedding party is still under 20). */
@@ -50,7 +51,7 @@ const optionalText = (max: number, label: string) =>
 export const orderItemSchema = z.object({
   garmentCode: garmentCodeSchema,
   /** The measurement profile to stitch from. Null when the customer is measured later. */
-  profileId: z.number().int().positive('Pick a measurement profile').nullable().default(null),
+  profileId: z.number().int().positive('Pick a measurement profile').max(MAX_ID, 'Pick a measurement profile').nullable().default(null),
   price: money('Price'),
   /** Fabric and design note, e.g. "Customer's cloth, 2 pockets" (stored as design_notes). */
   fabricNote: optionalText(200, 'Fabric note'),
@@ -64,7 +65,7 @@ export const advanceSchema = z.object({
 
 export const createOrderSchema = z
   .object({
-    customerId: z.number({ error: 'Choose a customer' }).int().positive('Choose a customer'),
+    customerId: z.number({ error: 'Choose a customer' }).int().positive('Choose a customer').max(MAX_ID, 'Choose a customer'),
     dueDate: isoDateSchema,
     items: z
       .array(orderItemSchema)
@@ -143,7 +144,7 @@ export const ORDER_STATUSES = [
 export const orderListQuerySchema = z.object({
   status: z.union([z.literal(''), z.enum(ORDER_STATUSES, { error: 'Unknown status' })]).default(''),
   due: z.union([z.literal(''), isoDateSchema]).default(''),
-  karigar: z.union([z.literal(''), z.coerce.number().int().positive('Karigar id must be a whole number')]).default(''),
+  karigar: z.union([z.literal(''), z.coerce.number().int().positive('Karigar id must be a whole number').max(MAX_ID, 'Karigar id is too large')]).default(''),
   /** Part of an order number ("SB-1008", "1008") or of the customer's phone. */
   search: z.string().trim().max(50, 'Search is too long').default(''),
 });
@@ -246,7 +247,8 @@ export const PAYMENT_KIND_LABELS: Record<PaymentKind, string> = {
 export const orderIdSchema = z.coerce
   .number({ error: 'Order id must be a number' })
   .int('Order id must be a whole number')
-  .positive('Order id must be a whole number');
+  .positive('Order id must be a whole number')
+  .max(MAX_ID, 'Order id is too large');
 
 /**
  * One payment against an order. The amount must be at least Rs 1 and may not

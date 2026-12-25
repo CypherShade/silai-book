@@ -101,6 +101,68 @@
               ]
             }
           }
+        },
+        {
+          "name": "Status page · no code → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('asks for the slip code', () => pm.expect(pm.response.text()).to.include('Scan the code on your slip'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{statusBaseUrl}}/s",
+              "host": [
+                "{{statusBaseUrl}}"
+              ],
+              "path": [
+                "s"
+              ]
+            },
+            "description": "The public page behind the QR code. The full link has a secret code: /s?t=<code from the slip>."
+          }
+        },
+        {
+          "name": "Status page · wrong code → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{statusBaseUrl}}/s?t=00000000-0000-4000-8000-000000000000",
+              "host": [
+                "{{statusBaseUrl}}"
+              ],
+              "path": [
+                "s"
+              ],
+              "query": [
+                {
+                  "key": "t",
+                  "value": "00000000-0000-4000-8000-000000000000"
+                }
+              ]
+            }
+          }
         }
       ]
     },

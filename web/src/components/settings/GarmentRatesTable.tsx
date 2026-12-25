@@ -4,12 +4,12 @@
 // fields are sent back unchanged (PUT replaces the whole garment type).
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import Button from '@/components/ui/Button';
 import GarmentIcon from '@/components/ui/GarmentIcon';
 import { fieldClass } from '@/components/ui/Input';
 import { api, errorMessage } from '@/lib/apiClient';
+import { useRefresh } from '@/lib/useRefresh';
 import { garmentTypeSchema, type GarmentType } from '@/lib/validators/shop';
 
 interface RowState {
@@ -25,7 +25,7 @@ const toRowState = (g: GarmentType): RowState => ({
 });
 
 function GarmentRow({ garment }: { garment: GarmentType }) {
-  const router = useRouter();
+  const { refresh } = useRefresh();
   const [row, setRow] = useState<RowState>(() => toRowState(garment));
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
@@ -52,7 +52,7 @@ function GarmentRow({ garment }: { garment: GarmentType }) {
     try {
       await api.put(`/garment-types/${garment.code}`, parsed.data);
       setStatus({ kind: 'ok', text: 'Saved' });
-      router.refresh();
+      refresh();
     } catch (err) {
       setStatus({ kind: 'error', text: errorMessage(err) });
     } finally {

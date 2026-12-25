@@ -267,9 +267,10 @@ export default async function OwnerReportsPage({ searchParams }: { searchParams:
             <button type="submit" className={secondary}>
               Show
             </button>
-            <Link href={`/owner/reports?month=${month}&from=${today}&to=${addDays(today, 29)}`} className={secondary}>
+            {/* A full page load, like Show beside it: a <Link> to the same page can stay on the old dates in production. */}
+            <a href={`/owner/reports?month=${month}&from=${today}&to=${addDays(today, 29)}`} className={secondary}>
               Next 30 days
-            </Link>
+            </a>
           </form>
           <LoadChart days={load.days} />
           <ChartNotes
@@ -491,9 +492,9 @@ export default async function OwnerReportsPage({ searchParams }: { searchParams:
           ) : (
             <ul className="divide-y divide-gray-100">
               {turnaround.garments.map((g) => (
-                <li key={g.garmentCode} className="flex items-center gap-3 py-2 text-sm text-gray-900">
+                <li key={g.garmentCode} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2 text-sm text-gray-900 sm:flex-nowrap">
                   <GarmentIcon garment={g.garmentCode} className="size-10" />
-                  <div className="w-28">
+                  <div className="w-24 sm:w-28">
                     <p className="font-semibold">{g.garmentName}</p>
                     <p className="text-xs text-gray-600">
                       {g.pieces} {g.pieces === 1 ? 'piece' : 'pieces'}
@@ -510,7 +511,8 @@ export default async function OwnerReportsPage({ searchParams }: { searchParams:
                     </div>
                     {g.avgDaysToReady !== null && <p className="text-xs text-gray-600">Ready after {g.avgDaysToReady} days</p>}
                   </div>
-                  <span className="rounded-full bg-thread-100 px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-thread-800">
+                  {/* Phones: on its own line, under the garment name */}
+                  <span className="ml-13 rounded-full bg-thread-100 px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-thread-800 sm:ml-0">
                     {g.onTime} on time ({g.onTimePct}%)
                   </span>
                 </li>

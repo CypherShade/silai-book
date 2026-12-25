@@ -31,6 +31,32 @@ pg.types.setTypeParser(pg.types.builtins.INT8, (value) => Number(value));
 export const SHOP_TIME_ZONE = 'Asia/Karachi';
 export const SQL_TODAY = `(now() AT TIME ZONE '${SHOP_TIME_ZONE}')::date`;
 
+/**
+ * Neon sleeps after 5 minutes without queries, and the next click then waits
+ * about 4 seconds. While someone is using the site, a tiny query every few
+ * minutes keeps it awake. After 30 quiet minutes it may sleep: awake time is
+ * limited on the free tier.
+ */
+const KEEP_AWAKE_EVERY_MS = 3.5 * 60_000;
+const KEEP_AWAKE_FOR_MS = 30 * 60_000;
+/** Pages send about this many queries at once, so keep this many connections open. */
+const KEEP_OPEN = 3;
+
+function keepAwake(pool: pg.Pool): void {
+  let lastUsed = 0;
+  let pinging = false;
+  pool.on('acquire', () => {
+    if (!pinging) lastUsed = Date.now();
+  });
+  const timer = setInterval(async () => {
+    if (Date.now() - lastUsed > KEEP_AWAKE_FOR_MS) return;
+    pinging = true;
+    await Promise.allSettled(Array.from({ length: KEEP_OPEN }, () => pool.query('SELECT 1')));
+    pinging = false;
+  }, KEEP_AWAKE_EVERY_MS);
+  timer.unref(); // never keeps the process alive on its own
+}
+
 // Kept on globalThis so dev hot reloads reuse one pool instead of leaking connections.
 const globalForDb = globalThis as unknown as { sbPool?: pg.Pool };
 
@@ -46,6 +72,7 @@ export function getPool(): pg.Pool {
     });
     // An idle client died (e.g. Neon suspended the compute). The pool replaces it.
     pool.on('error', (err) => logger.warn('idle db client error', { error: err }));
+    keepAwake(pool);
     globalForDb.sbPool = pool;
   }
   return globalForDb.sbPool;

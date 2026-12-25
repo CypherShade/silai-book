@@ -1,16 +1,16 @@
 // Closed dates: add and remove (Client Component) [A]
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import { api, errorMessage } from '@/lib/apiClient';
+import { useRefresh } from '@/lib/useRefresh';
 import { closedDateSchema, type ClosedDate } from '@/lib/validators/shop';
 import { formatDate } from '@/lib/format';
 
 export default function ClosedDatesPanel({ closedDates, today }: { closedDates: ClosedDate[]; today: string }) {
-  const router = useRouter();
+  const { refresh } = useRefresh();
   const [date, setDate] = useState('');
   const [reason, setReason] = useState('');
   const [adding, setAdding] = useState(false);
@@ -30,7 +30,7 @@ export default function ClosedDatesPanel({ closedDates, today }: { closedDates: 
       await api.post('/closed-dates', parsed.data);
       setDate('');
       setReason('');
-      router.refresh();
+      refresh();
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -43,7 +43,7 @@ export default function ClosedDatesPanel({ closedDates, today }: { closedDates: 
     setRemoving(d);
     try {
       await api.delete(`/closed-dates/${d}`);
-      router.refresh();
+      refresh();
     } catch (err) {
       setError(errorMessage(err));
     } finally {

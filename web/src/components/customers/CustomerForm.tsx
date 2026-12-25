@@ -15,6 +15,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import { api, ApiError, errorMessage } from '@/lib/apiClient';
+import { useRefresh } from '@/lib/useRefresh';
 import {
   customerSchema,
   type Customer,
@@ -24,6 +25,7 @@ import {
 
 export default function CustomerForm({ customer }: { customer?: Customer }) {
   const router = useRouter();
+  const { refresh } = useRefresh();
   const isEdit = Boolean(customer);
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [existingId, setExistingId] = useState<number | null>(null);
@@ -47,7 +49,7 @@ export default function CustomerForm({ customer }: { customer?: Customer }) {
         const { customer: saved } = await api.put<{ customer: Customer }>(`/customers/${customer.id}`, values);
         reset({ name: saved.name, phone: saved.phone });
         setMessage({ kind: 'ok', text: 'Customer saved.' });
-        router.refresh();
+        refresh();
       } else {
         const { customer: created } = await api.post<{ customer: Customer }>('/customers', values);
         reset();

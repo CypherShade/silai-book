@@ -45,9 +45,13 @@ const nextConfig: NextConfig = {
   // be bundled. pg is already external by default.
   serverExternalPackages: ['pdfkit'],
 
-  // Copy pdfkit's data folder (sRGB ICC profile) and the slip's fonts into the standalone output for the slip route.
+  // Copy pdfkit's data folder (sRGB ICC profile), its standard fonts (it loads Helvetica on start) and the slip's fonts into the standalone output for the slip route.
   outputFileTracingIncludes: {
-    '/api/orders/*/slip': ['./node_modules/pdfkit/js/data/**/*', './src/assets/slip/*.ttf'],
+    '/api/orders/*/slip': [
+      './node_modules/pdfkit/js/data/**/*',
+      './node_modules/pdfkit/js/standard-fonts/**/*',
+      './src/assets/slip/*.{ttf,woff}',
+    ],
   },
 
   images: {

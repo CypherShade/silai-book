@@ -6,6 +6,7 @@
 // No server-only imports here: this file is bundled for the browser too.
 
 import { z } from 'zod';
+import { MAX_ID } from '@/lib/validators/id';
 import { phoneSchema } from '@/lib/validators/auth';
 
 // ---------------------------------------------------------------------------
@@ -31,7 +32,8 @@ export const customerSearchSchema = z.string().trim().max(50, 'Search is too lon
 export const customerIdSchema = z.coerce
   .number({ error: 'Customer id must be a number' })
   .int('Customer id must be a whole number')
-  .positive('Customer id must be a whole number');
+  .positive('Customer id must be a whole number')
+  .max(MAX_ID, 'Customer id is too large');
 
 // ---------------------------------------------------------------------------
 // What the API and the services return (camelCase)

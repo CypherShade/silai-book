@@ -3,6 +3,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Hanken_Grotesk } from 'next/font/google';
 import type { ReactNode } from 'react';
+import RefreshProvider from '@/lib/RefreshProvider';
 import StoreProvider from '@/store/StoreProvider';
 import { getSession } from '@/server/auth/session';
 import { playfair } from './fonts';
@@ -30,7 +31,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="en" className={`${playfair.variable} ${hanken.variable}`}>
       <body className="min-h-dvh">
-        <StoreProvider user={user}>{children}</StoreProvider>
+        <StoreProvider user={user}>
+          <RefreshProvider>{children}</RefreshProvider>
+        </StoreProvider>
       </body>
     </html>
   );
