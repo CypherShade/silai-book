@@ -16,6 +16,7 @@ import Icon from '@/components/ui/Icon';
 import StatTile from '@/components/ui/StatTile';
 import StatusBadge from '@/components/orders/StatusBadge';
 import CustomerForm from '@/components/customers/CustomerForm';
+import CustomerLogin from '@/components/customers/CustomerLogin';
 import MeasurementProfiles from '@/components/measurements/MeasurementProfiles';
 import { AppError } from '@/server/http/AppError';
 import { getCustomerDetail } from '@/server/services/customers';
@@ -81,6 +82,8 @@ export default async function OwnerCustomerDetailPage({ params }: { params: Prom
         <StatTile label="Total spent" value={formatRs(c.totalSpent)} />
         <StatTile label="Balance due" value={formatRs(c.balanceDue)} attention={c.balanceDue > 0} />
       </section>
+
+      {c.isActive && <CustomerLogin customerId={c.id} name={c.name} phone={c.phone} hasLogin={!c.isWalkIn} />}
 
       <Card title="Details">
         <CustomerForm customer={c} />

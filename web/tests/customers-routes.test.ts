@@ -28,9 +28,12 @@ vi.mock('@/server/services/customers', () => ({
   getCustomerDetail: vi.fn(),
   updateCustomer: vi.fn(),
 }));
+vi.mock('@/server/services/auth', () => ({ createCustomerLogin: vi.fn() }));
 
 import { GET as listRoute, POST as createRoute } from '@/app/api/customers/route';
 import { GET as getRoute, PUT as putRoute } from '@/app/api/customers/[id]/route';
+import { POST as loginRoute } from '@/app/api/customers/[id]/login/route';
+import { createCustomerLogin } from '@/server/services/auth';
 import * as service from '@/server/services/customers';
 import { AppError } from '@/server/http/AppError';
 import { resetRateLimits } from '@/server/http/rateLimit';
@@ -205,5 +208,43 @@ describe('PUT /api/customers/:id', () => {
     );
     expect(res.status).toBe(403);
     expect(service.updateCustomer).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /api/customers/:id/login', () => {
+  const give = (password: string, id = '3') =>
+    loginRoute(jsonRequest('POST', `/api/customers/${id}/login`, { password }), routeContext({ id }));
+
+  it('401 without a session, 403 for a karigar or a customer', async () => {
+    expect((await give('first-pass-1')).status).toBe(401);
+    for (const user of [karigar, customerUser]) {
+      await logInAs(user);
+      expect((await give('first-pass-1')).status).toBe(403);
+    }
+    expect(createCustomerLogin).not.toHaveBeenCalled();
+  });
+
+  it('201 for the owner, and the answer has no password', async () => {
+    await logInAs(owner);
+    vi.mocked(createCustomerLogin).mockResolvedValue({ id: 3, name: ali.name, phone: ali.phone, role: 'customer' });
+    const res = await give('first-pass-1');
+    expect(res.status).toBe(201);
+    expect(createCustomerLogin).toHaveBeenCalledWith(3, 'first-pass-1');
+    expect(await res.text()).not.toContain('first-pass-1');
+  });
+
+  it('400 for a short password or a bad id', async () => {
+    await logInAs(owner);
+    expect((await give('short')).status).toBe(400);
+    expect((await give('first-pass-1', 'abc')).status).toBe(400);
+    expect(createCustomerLogin).not.toHaveBeenCalled();
+  });
+
+  it('409 when the customer can already log in', async () => {
+    await logInAs(owner);
+    vi.mocked(createCustomerLogin).mockRejectedValue(AppError.conflict('HAS_LOGIN', 'This customer can already log in'));
+    const res = await give('first-pass-1');
+    expect(res.status).toBe(409);
+    expect((await res.json()).error.code).toBe('HAS_LOGIN');
   });
 });
