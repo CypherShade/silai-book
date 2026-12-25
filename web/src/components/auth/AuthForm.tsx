@@ -4,10 +4,12 @@
 //   <AuthField label="Password" type="password" ... />    gets a show/hide button
 //   <AuthError>{error}</AuthError>
 //   <AuthSubmit loading={isSubmitting}>Log in</AuthSubmit>
+//   <AuthSwitch question="New to SilaiBook?" href="/register">Create account</AuthSwitch>
 //
 // Pill fields with the label inside: it moves up when the field is used.
 'use client';
 
+import Link from 'next/link';
 import { useId, useState, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
 import css from '@/app/landing.module.css';
 import Icon from '@/components/ui/Icon';
@@ -36,9 +38,9 @@ export function AuthField({ label, error, hint, type = 'text', ref, ...rest }: A
           placeholder=" "
           aria-invalid={error ? true : undefined}
           aria-describedby={note ? `${id}-note` : undefined}
-          className={`peer h-15 w-full rounded-full border bg-linen pt-4 pl-7 text-base text-plum-950 transition-colors focus:bg-white focus:outline-2 focus:outline-offset-0 ${
+          className={`peer h-15 w-full rounded-full border bg-white pt-4 pl-7 text-base text-plum-950 transition-colors focus:outline-2 focus:outline-offset-0 ${
             isPassword ? 'pr-14' : 'pr-7'
-          } ${error ? 'border-red-600 focus:outline-red-600' : 'border-transparent hover:border-plum/40 focus:outline-plum'}`}
+          } ${error ? 'border-red-600 focus:outline-red-600' : 'border-plum/35 hover:border-plum focus:outline-plum'}`}
           {...rest}
         />
         <label
@@ -81,10 +83,29 @@ export function AuthSubmit({ loading, children }: { loading: boolean; children: 
       type="submit"
       disabled={loading}
       aria-busy={loading || undefined}
-      className={`${css.caps} mt-3 flex h-15 w-full items-center justify-center gap-3 rounded-full bg-ember text-plum-950 transition-colors hover:bg-ember-light focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-plum disabled:cursor-not-allowed disabled:opacity-70`}
+      className={`${css.caps} mt-3 flex h-15 w-full items-center justify-center gap-3 rounded-full bg-ember text-sm! font-bold! text-plum-950 shadow-lg shadow-ember/30 transition-colors hover:bg-ember-light focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-plum disabled:cursor-not-allowed disabled:opacity-70`}
     >
       {loading && <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true" />}
       {children}
     </button>
+  );
+}
+
+/** The way to the other form: a question between two seams, and an outlined button. */
+export function AuthSwitch({ question, href, children }: { question: string; href: string; children: ReactNode }) {
+  return (
+    <div className="mt-8">
+      <p className="flex items-center gap-4 text-plum-800">
+        <span className="stitch flex-1 text-plum/40" aria-hidden="true" />
+        {question}
+        <span className="stitch flex-1 text-plum/40" aria-hidden="true" />
+      </p>
+      <Link
+        href={href}
+        className={`${css.caps} mt-5 flex h-15 w-full items-center justify-center rounded-full border-2 border-plum-950 text-sm! font-bold! text-plum-950 transition-colors hover:bg-plum-950 hover:text-linen-light focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-plum`}
+      >
+        {children}
+      </Link>
+    </div>
   );
 }
