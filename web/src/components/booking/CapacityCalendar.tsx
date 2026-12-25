@@ -1,7 +1,7 @@
 // Due-date picker showing remaining capacity per day (Client Component) [B]
 //
-//   <CapacityCalendar today="2026-12-19" initial={capacity} value={dueDate}
-//                     onChange={setDueDate} piecesNeeded={3} refreshKey={n} />
+//   <CapacityCalendar title={<h2>Due date</h2>} today="2026-12-19" initial={capacity} value={dueDate}
+//                     onChange={(day) => setDueDate(day.date)} piecesNeeded={3} refreshKey={n} />
 //
 // A month grid. Each day shows how many pieces the shop can still take for
 // that due date (GET /api/capacity). Past days, closed days and days without
@@ -10,18 +10,19 @@
 
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Icon from '@/components/ui/Icon';
 import { api, errorMessage } from '@/lib/apiClient';
-import { formatDate } from '@/lib/format';
 import { addDays, monthRange, type CapacityRange, type DayCapacity } from '@/lib/validators/order';
 
 interface Props {
+  /** Shown left of the month. */
+  title: ReactNode;
   today: string;
   /** Capacity for the month of `today`, loaded by the page on the server. */
   initial: CapacityRange;
   value: string;
-  onChange: (date: string) => void;
+  onChange: (day: DayCapacity) => void;
   piecesNeeded: number;
   refreshKey?: number;
   error?: string;
@@ -58,10 +59,10 @@ function dayState(day: DayCapacity, piecesNeeded: number): DayState {
 
 const STATE_CLASSES: Record<DayState, string> = {
   past: 'text-gray-300',
-  closed: 'bg-gray-100 text-gray-600',
-  full: 'bg-red-50 text-red-700',
-  short: 'bg-red-50 text-red-700',
-  tight: 'bg-tape-100 text-tape-900 hover:bg-tape-200',
+  closed: 'bg-[repeating-linear-gradient(135deg,var(--color-gray-100)_0_5px,transparent_5px_10px)] text-gray-600',
+  full: 'bg-blush text-red-900',
+  short: 'bg-blush text-red-900',
+  tight: 'bg-apricot text-tape-900 hover:bg-tape-200',
   open: 'bg-thread-50 text-thread-900 hover:bg-thread-100',
 };
 
@@ -72,7 +73,7 @@ function dayLabel(day: DayCapacity, state: DayState): string {
   return `${day.remaining} left`;
 }
 
-export default function CapacityCalendar({ today, initial, value, onChange, piecesNeeded, refreshKey = 0, error }: Props) {
+export default function CapacityCalendar({ title, today, initial, value, onChange, piecesNeeded, refreshKey = 0, error }: Props) {
   const firstMonth = today.slice(0, 7);
   const [month, setMonth] = useState(firstMonth);
   const [days, setDays] = useState<DayCapacity[]>(initial.days);
@@ -101,12 +102,12 @@ export default function CapacityCalendar({ today, initial, value, onChange, piec
   }, [month, refreshKey, loadedKey]);
 
   const leadingBlanks = days[0] ? weekdayIndex(days[0].date) : 0;
-  const selected = useMemo(() => days.find((d) => d.date === value), [days, value]);
   const lastMonth = addDays(today, 365).slice(0, 7);
 
   return (
     <div className="space-y-2" aria-busy={loading || undefined}>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center gap-x-1">
+        <div className="mr-auto">{title}</div>
         <button
           type="button"
           onClick={() => setMonth((m) => shiftMonth(m, -1))}
@@ -116,9 +117,8 @@ export default function CapacityCalendar({ today, initial, value, onChange, piec
         >
           <Icon name="left" />
         </button>
-        <p className="font-display text-lg font-semibold text-gray-900" aria-live="polite">
-          {monthTitle(month)}
-          {loading && <span className="ml-2 text-xs font-normal text-gray-600">loading…</span>}
+        <p className="min-w-34 text-center font-display font-semibold text-gray-900" aria-live="polite">
+          {loading ? <span className="text-sm font-normal text-gray-600">Loading…</span> : monthTitle(month)}
         </p>
         <button
           type="button"
@@ -131,7 +131,7 @@ export default function CapacityCalendar({ today, initial, value, onChange, piec
         </button>
       </div>
 
-      <div role="grid" aria-label={`Due dates in ${monthTitle(month)}`} className="grid grid-cols-7 gap-1 text-center">
+      <div role="grid" aria-label={`Due dates in ${monthTitle(month)}`} className="grid grid-cols-7 gap-1.5 text-center">
         {WEEKDAYS.map((w) => (
           <div key={w} role="columnheader" className="py-1 text-xs font-medium text-gray-600">
             {w}
@@ -158,11 +158,11 @@ export default function CapacityCalendar({ today, initial, value, onChange, piec
                 state === 'past' ? 'past' : state === 'closed' ? `closed${day.closedReason ? `, ${day.closedReason}` : ''}` : `${day.remaining} of ${day.capacity} pieces left`
               }`}
               title={day.closed && day.closedReason ? day.closedReason : undefined}
-              onClick={() => onChange(day.date)}
+              onClick={() => onChange(day)}
               className={[
-                'flex h-14 min-w-0 flex-col items-center justify-center rounded-xl text-sm transition-colors disabled:cursor-not-allowed',
+                'flex h-12.5 min-w-0 flex-col items-center justify-center rounded-xl text-sm transition-colors disabled:cursor-not-allowed',
                 STATE_CLASSES[state],
-                isSelected ? 'bg-brand-700! text-white!' : '',
+                isSelected ? 'bg-brand-900! text-white! ring-2 ring-tape-400 ring-offset-2 ring-offset-white' : '',
                 day.date === today ? 'font-semibold' : '',
               ].join(' ')}
             >
@@ -173,18 +173,13 @@ export default function CapacityCalendar({ today, initial, value, onChange, piec
         })}
       </div>
 
-      <div className="flex flex-wrap gap-3 text-xs text-gray-600">
+      <div className="flex flex-wrap gap-x-4 gap-y-1 pt-1 text-xs text-gray-700">
         <span><span className="mr-1 inline-block size-2 rounded-full bg-thread-400" />Room</span>
         <span><span className="mr-1 inline-block size-2 rounded-full bg-tape-400" />Nearly full</span>
         <span><span className="mr-1 inline-block size-2 rounded-full bg-red-500" />Full or not enough for {piecesNeeded} {piecesNeeded === 1 ? 'piece' : 'pieces'}</span>
         <span><span className="mr-1 inline-block size-2 rounded-full bg-gray-400" />Closed</span>
       </div>
 
-      {selected && (
-        <p className="text-sm text-gray-700">
-          Due <strong>{formatDate(selected.date)}</strong>: {selected.remaining} of {selected.capacity} pieces left before this order.
-        </p>
-      )}
       {loadError && <p role="alert" className="text-sm text-red-600">{loadError}</p>}
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
     </div>

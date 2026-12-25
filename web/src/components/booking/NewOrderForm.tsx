@@ -17,12 +17,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Controller, useFieldArray, useForm, useWatch, type FieldPath } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Button, { buttonClass } from '@/components/ui/Button';
 import Icon from '@/components/ui/Icon';
 import GarmentIcon from '@/components/ui/GarmentIcon';
+import Initials from '@/components/ui/Initials';
 import Input, { fieldClass, textareaClass } from '@/components/ui/Input';
 import CapacityCalendar from '@/components/booking/CapacityCalendar';
 import { api, ApiError, errorMessage } from '@/lib/apiClient';
@@ -37,6 +38,7 @@ import {
   type CapacityRange,
   type CreateOrderData,
   type CreateOrderInput,
+  type DayCapacity,
 } from '@/lib/validators/order';
 import type { Customer, CustomerListItem } from '@/lib/validators/customer';
 import type { MeasurementProfile } from '@/lib/validators/garments';
@@ -86,6 +88,8 @@ export default function NewOrderForm({ garmentTypes, today, initialCapacity, ini
   const [booked, setBooked] = useState<{ order: BookedOrder; replayed: boolean } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [calendarKey, setCalendarKey] = useState(0);
+  // The picked day as the calendar showed it, for the summary box.
+  const [dueDay, setDueDay] = useState<DayCapacity | null>(null);
   const idempotencyKey = useRef<string>('');
   if (!idempotencyKey.current) idempotencyKey.current = newIdempotencyKey();
 
@@ -125,6 +129,7 @@ export default function NewOrderForm({ garmentTypes, today, initialCapacity, ini
   const total = orderTotal(items ?? []);
   const balance = Math.max(0, total - (Number.isFinite(advance) ? advance : 0));
   const pieces = items?.length ?? 0;
+  const priced = pieces > 0 && items.every((i) => i.price > 0);
 
   async function pickCustomer(c: Customer) {
     setCustomer(c);
@@ -171,6 +176,7 @@ export default function NewOrderForm({ garmentTypes, today, initialCapacity, ini
       if (err instanceof ApiError && (err.code === 'DAY_FULL' || err.code === 'DAY_CLOSED')) {
         setError('dueDate', { message: err.message });
         setValue('dueDate', '');
+        setDueDay(null);
         setCalendarKey((k) => k + 1); // fresh numbers: someone else took the slot
       } else if (err instanceof ApiError && err.fieldIssues.length > 0) {
         for (const issue of err.fieldIssues) setError(issue.path as FieldPath<FormValues>, { message: issue.message });
@@ -181,6 +187,7 @@ export default function NewOrderForm({ garmentTypes, today, initialCapacity, ini
 
   function bookAnother() {
     setBooked(null);
+    setDueDay(null);
     setMessage(null);
     reset({
       customerId: customer?.id ?? 0,
@@ -196,15 +203,20 @@ export default function NewOrderForm({ garmentTypes, today, initialCapacity, ini
   const latest = latestProfiles(profiles);
 
   return (
-    <form onSubmit={onSubmit} noValidate aria-label="New order" className="space-y-6">
+    <form onSubmit={onSubmit} noValidate aria-label="New order" className="grid gap-4 xl:grid-cols-[1.52fr_1fr]">
+      <div className="flex min-w-0 flex-col gap-4">
       {/* 1. Customer */}
       <section className="rounded-3xl bg-white p-5">
-        <h2 className="mb-3 text-xl font-medium text-gray-900">1. Customer</h2>
+        <div className="mb-3">
+          <StepTitle done={customer !== null}>1. Customer</StepTitle>
+        </div>
         {customer ? (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-gray-900" data-testid="picked-customer">
-              <strong className="block text-lg">{customer.name}</strong> {customer.phone}
-              {customer.isWalkIn && <span className="ml-2 rounded-full bg-gray-100 px-2.5 font-sans tracking-normal py-0.5 text-xs text-gray-700">Walk-in</span>}
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-lilac px-4 py-3">
+            <Initials name={customer.name} className="size-10 bg-brand-900 text-sm text-white" />
+            <p className="min-w-0 flex-1 text-sm text-gray-700" data-testid="picked-customer">
+              <strong className="mr-2 text-base font-semibold text-gray-900">{customer.name}</strong>
+              {customer.isWalkIn && <span className="rounded-full bg-white px-2.5 py-0.5 text-xs whitespace-nowrap">Walk-in</span>}
+              <span className="block tabular-nums">{customer.phone}</span>
             </p>
             <Button
               size="sm"
@@ -227,7 +239,7 @@ export default function NewOrderForm({ garmentTypes, today, initialCapacity, ini
         {customer && latest.length === 0 && (
           <p className="mt-2 text-sm text-tape-800">
             No measurements saved for this customer yet.{' '}
-            <Link href={`/owner/customers/${customer.id}`} className="font-medium underline">
+            <Link href={`/owner/customers/${customer.id}`} className="font-semibold text-gray-900 hover:text-tape-700">
               Take measurements
             </Link>{' '}
             first, or book now and measure later.
@@ -236,26 +248,31 @@ export default function NewOrderForm({ garmentTypes, today, initialCapacity, ini
       </section>
 
       {/* 2. Pieces */}
-      <section className="rounded-3xl bg-white p-5">
+      <section className="@container flex-1 rounded-3xl bg-white p-5">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-xl font-medium text-gray-900">
-            2. Pieces <span className="font-normal text-gray-600">({fields.length})</span>
-          </h2>
+          <StepTitle done={priced}>
+            2. Pieces <span className="text-gray-600">({fields.length})</span>
+          </StepTitle>
           <Button size="sm" variant="secondary" onClick={() => append(blankItem())} disabled={fields.length >= 20}>
             <Icon name="plus" className="size-4" />
             Add piece
           </Button>
         </div>
-        <ol className="space-y-3">
+        <ol className="divide-y divide-gray-100">
           {fields.map((field, index) => {
             const code = items?.[index]?.garmentCode ?? field.garmentCode;
             const options = latest.filter((p) => p.garmentCode === code);
             const itemErrors = errors.items?.[index];
             return (
-              <li key={field.id} className="flex gap-4 rounded-xl border border-gray-200 p-4 not-first:animate-open" data-testid="order-item">
-                <GarmentIcon garment={code} className="hidden size-14 self-start xl:flex" />
-                <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-12">
-                  <div className="sm:col-span-3">
+              <li key={field.id} className="py-3 first:pt-0 last:pb-0 not-first:animate-open" data-testid="order-item">
+                {/* One line per piece where it fits; only the first line shows the labels. */}
+                <div
+                  className={`grid grid-cols-2 items-start gap-3 @min-[40rem]:grid-cols-[2.75rem_minmax(0,1.4fr)_minmax(0,1.3fr)_minmax(0,.7fr)_minmax(0,1.45fr)_1.5rem] ${
+                    index > 0 ? '@min-[40rem]:[&_label]:sr-only' : ''
+                  }`}
+                >
+                  <GarmentIcon garment={code} className={`hidden size-11 @min-[40rem]:flex ${index === 0 ? 'mt-6' : ''}`} />
+                  <div>
                     <label htmlFor={`item-${index}-garment`} className="mb-1 block text-sm font-semibold text-gray-800">
                       Garment
                     </label>
@@ -271,7 +288,7 @@ export default function NewOrderForm({ garmentTypes, today, initialCapacity, ini
                       ))}
                     </select>
                   </div>
-                  <div className="sm:col-span-3">
+                  <div>
                     <label htmlFor={`item-${index}-profile`} className="mb-1 block text-sm font-semibold text-gray-800">
                       Measurements
                     </label>
@@ -302,7 +319,8 @@ export default function NewOrderForm({ garmentTypes, today, initialCapacity, ini
                     {itemErrors?.profileId && <p className="mt-1 text-sm text-red-600">{itemErrors.profileId.message}</p>}
                   </div>
                   <Input
-                    className="sm:col-span-2"
+                    // No arrows in the box: they would cover the price.
+                    className="[&_input]:[appearance:textfield] [&_input::-webkit-inner-spin-button]:appearance-none"
                     label="Price (Rs)"
                     inputMode="numeric"
                     type="number"
@@ -312,17 +330,16 @@ export default function NewOrderForm({ garmentTypes, today, initialCapacity, ini
                     {...register(`items.${index}.price`, { valueAsNumber: true })}
                   />
                   <Input
-                    className="sm:col-span-3"
                     label="Fabric / design note"
                     placeholder="Own cloth, 2 pockets…"
                     autoComplete="off"
                     error={itemErrors?.fabricNote?.message}
                     {...register(`items.${index}.fabricNote`)}
                   />
-                  <div className="flex items-end sm:col-span-1">
+                  <div className={index === 0 ? '@min-[40rem]:mt-6' : ''}>
                     <Button
                       variant="ghost"
-                      className="px-3"
+                      className="w-6 px-0!"
                       onClick={() => remove(index)}
                       disabled={fields.length === 1}
                       aria-label={`Remove piece ${index + 1}`}
@@ -339,22 +356,22 @@ export default function NewOrderForm({ garmentTypes, today, initialCapacity, ini
         {errors.items?.message && <p className="mt-2 text-sm text-red-600">{errors.items.message}</p>}
       </section>
 
+      </div>
+
       {/* 3. Due date */}
-      <section className="rounded-3xl bg-white p-5">
-        <h2 className="mb-1 text-xl font-medium text-gray-900">3. Due date</h2>
-        <p className="mb-3 text-sm text-gray-600">
-          Numbers are pieces the shop can still take for that day. This order needs {pieces} {pieces === 1 ? 'piece' : 'pieces'}.
-        </p>
+      <section className="min-w-0 rounded-3xl bg-white p-5">
         <Controller
           control={control}
           name="dueDate"
           render={({ field }) => (
             <CapacityCalendar
+              title={<StepTitle done={dueDay !== null && dueDay.remaining >= pieces}>3. Due date</StepTitle>}
               today={today}
               initial={initialCapacity}
               value={field.value}
-              onChange={(d) => {
-                field.onChange(d);
+              onChange={(day) => {
+                field.onChange(day.date);
+                setDueDay(day);
                 clearErrors('dueDate');
               }}
               piecesNeeded={Math.max(1, pieces)}
@@ -367,8 +384,10 @@ export default function NewOrderForm({ garmentTypes, today, initialCapacity, ini
 
       {/* 4. Payment */}
       <section className="rounded-3xl bg-white p-5">
-        <h2 className="mb-3 text-xl font-medium text-gray-900">4. Advance and notes</h2>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="mb-3">
+          <StepTitle done={advance > 0}>4. Advance and notes</StepTitle>
+        </div>
+        <div className="grid items-start gap-3 sm:grid-cols-[1fr_1fr_2fr]">
           <Input
             label="Advance (Rs)"
             inputMode="numeric"
@@ -394,45 +413,76 @@ export default function NewOrderForm({ garmentTypes, today, initialCapacity, ini
               ))}
             </select>
           </div>
-          <dl className="grid grid-cols-2 gap-x-3 gap-y-1 self-end rounded-xl bg-gray-50 p-3 text-sm" aria-label="Totals">
-            <dt className="text-gray-600">Total</dt>
-            <dd className="text-right font-semibold tabular-nums text-gray-900" data-testid="order-total">{formatRs(total)}</dd>
-            <dt className="text-gray-600">Balance</dt>
-            <dd className="text-right tabular-nums text-gray-900" data-testid="order-balance">{formatRs(balance)}</dd>
-          </dl>
-        </div>
-        <div className="mt-4">
-          <label htmlFor="order-notes" className="mb-1 block text-sm font-semibold text-gray-800">
-            Order notes <span className="font-normal text-gray-600">(optional)</span>
-          </label>
-          <textarea
-            id="order-notes"
-            rows={2}
-            placeholder="Wedding on the 28th, call before delivery…"
-            className={textareaClass}
-            {...register('notes')}
-          />
-          {errors.notes && <p className="mt-1 text-sm text-red-600">{errors.notes.message}</p>}
+          <div>
+            <label htmlFor="order-notes" className="mb-1 block text-sm font-semibold text-gray-800">
+              Order notes <span className="font-normal text-gray-600">(optional)</span>
+            </label>
+            <textarea
+              id="order-notes"
+              rows={1}
+              placeholder="Wedding on the 28th, call before delivery…"
+              className={`${textareaClass} min-h-11 py-2.5!`}
+              {...register('notes')}
+            />
+            {errors.notes && <p className="mt-1 text-sm text-red-600">{errors.notes.message}</p>}
+          </div>
         </div>
       </section>
 
-      {message && (
-        <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">
-          {message}
-        </p>
-      )}
-
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" size="lg" loading={isSubmitting} disabled={garmentTypes.length === 0}>
-          Book order
-        </Button>
-        <p className="text-xs text-gray-600">Safe to press again if the connection drops: the order is booked only once.</p>
-      </div>
+      {/* The order in short, and the button */}
+      <section aria-label="Summary" className="flex flex-col justify-between gap-3 rounded-3xl bg-brand-900 p-5 text-xs text-brand-200">
+        <dl className="flex justify-between gap-3">
+          <div>
+            <dt>Due</dt>
+            <dd>
+              <span className="block font-display text-xl text-white">{dueDay ? formatDate(dueDay.date).replace(/ \d{4}$/, '') : 'Pick a date'}</span>
+              {dueDay && `${dueDay.remaining} of ${dueDay.capacity} places left`}
+            </dd>
+          </div>
+          <div>
+            <dt>Total</dt>
+            <dd>
+              <span className="block font-display text-xl text-white" data-testid="order-total">{formatRs(total)}</span>
+              {pieces} {pieces === 1 ? 'piece' : 'pieces'}
+            </dd>
+          </div>
+          <div className="text-right">
+            <dt>Balance</dt>
+            <dd>
+              <span className="block font-display text-xl text-ember-light" data-testid="order-balance">{formatRs(balance)}</span>
+              {advance > 0 ? `after ${formatRs(advance)} advance` : 'no advance'}
+            </dd>
+          </div>
+        </dl>
+        {message && (
+          <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">
+            {message}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" className="flex-1" loading={isSubmitting} disabled={garmentTypes.length === 0}>
+            Book order
+          </Button>
+          <p className="w-44">Safe to press again if the connection drops: it books only once.</p>
+        </div>
+      </section>
     </form>
   );
 }
 
 // ---------------------------------------------------------------------------
+
+/** The heading of a step, with a green tick once it is filled in. */
+function StepTitle({ done, children }: { done: boolean; children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span className={`flex size-7 items-center justify-center rounded-full ${done ? 'bg-thread-100 text-thread-700' : 'bg-tape-400 text-brand-900'}`}>
+        <Icon name={done ? 'check' : 'right'} className="size-4" />
+      </span>
+      <h2 className="text-xl text-gray-900">{children}</h2>
+    </div>
+  );
+}
 
 function CustomerPicker({ onPick }: { onPick: (c: Customer) => void }) {
   const [query, setQuery] = useState('');
@@ -491,7 +541,7 @@ function CustomerPicker({ onPick }: { onPick: (c: Customer) => void }) {
       )}
       {query.trim().length >= 2 && results.length === 0 && !error && (
         <p className="text-sm text-gray-600">
-          No match. <Link href="/owner/customers" className="text-brand-700 underline">Add a walk-in customer</Link> first.
+          No match. <Link href="/owner/customers" className="font-semibold text-gray-900 hover:text-tape-700">Add a walk-in customer</Link> first.
         </p>
       )}
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}

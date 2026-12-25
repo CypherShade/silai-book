@@ -6,7 +6,7 @@
 // The owner Reports page (a Server Component) loads the data and passes it in
 // as plain props, so no data is fetched from here.
 //
-// Every chart has a table next to it on the page, so nothing relies on colour
+// Every chart has a table and a colour key next to it on the page, so nothing relies on colour
 // or hover alone. One value axis per chart (no dual axes). Thin bars with
 // rounded data ends, recessive grid and axes, text in text colours.
 
@@ -15,23 +15,21 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
-  ComposedChart,
-  Legend,
-  Line,
+  LabelList,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
 import { formatRs } from '@/lib/format';
-import type { GarmentTurnaround, KarigarPayout, LoadDay, RevenueMonth } from '@/lib/validators/reports';
+import type { LoadDay, RevenueMonth } from '@/lib/validators/reports';
 
 // Violet and orange from the theme (checked for colour-blind separation), the
-// critical status red for full days, and neutral greys for capacity, grid and axes.
+// critical status red for full days, and neutral tints for free places, grid and axes.
 const SERIES_1 = '#7a5496';
 const SERIES_2 = '#e0701f';
 const STATUS_FULL = '#b9391f';
-const REFERENCE = '#6d6273';
+const FREE = '#e6deec';
 const GRID = '#e6ddd4';
 const AXIS_TEXT = '#5d5165';
 
@@ -39,8 +37,8 @@ const AXIS_TEXT = '#5d5165';
 type TipProps = { active?: boolean; payload?: ReadonlyArray<{ payload?: unknown }> };
 
 const BAR_RADIUS_UP: [number, number, number, number] = [4, 4, 0, 0];
-const BAR_RADIUS_RIGHT: [number, number, number, number] = [0, 4, 4, 0];
 const axisTick = { fill: AXIS_TEXT, fontSize: 12 };
+const barLabel = { fill: '#2a2033', fontSize: 12, fontWeight: 600 };
 
 /** 1500000 -> 'Rs 1.5M', 12000 -> 'Rs 12k' (axis ticks only; tooltips show the full amount). */
 function shortRs(n: number): string {
@@ -48,6 +46,9 @@ function shortRs(n: number): string {
   if (n >= 1000) return `Rs ${Math.round(n / 100) / 10}k`;
   return `Rs ${n}`;
 }
+
+/** Above a bar: '34.7k', and nothing for an empty month. */
+const moneyLabel = (n: unknown) => (Number(n) > 0 ? shortRs(Number(n)).slice(3) : '');
 
 /** '2026-12-20' -> '20 Dec' */
 function shortDate(iso: string): string {
@@ -76,12 +77,8 @@ function TooltipBox({ title, lines }: { title: string; lines: { label: string; v
   );
 }
 
-function legendText(value: string) {
-  return <span className="text-xs text-gray-700">{value}</span>;
-}
-
 // ---------------------------------------------------------------------------
-// Eid-rush load: pieces booked per due date (bars) against capacity (step line)
+// Eid-rush load: each day is a column of its places, filled from below by the booked ones
 // ---------------------------------------------------------------------------
 
 function isFull(d: LoadDay) {
@@ -100,49 +97,49 @@ function LoadTooltip({ active, payload }: TipProps) {
       title={`${shortDate(d.date)}, ${state.toLowerCase()}`}
       lines={[
         { label: 'Pieces booked', value: String(d.booked), color: isFull(d) ? STATUS_FULL : SERIES_1 },
-        { label: 'Capacity', value: String(d.capacity), color: REFERENCE },
+        { label: 'Free', value: String(Math.max(0, d.capacity - d.booked)), color: FREE },
       ]}
     />
   );
 }
 
 export function LoadChart({ days }: { days: LoadDay[] }) {
-  // Closed days show no capacity, so the line drops to the floor there.
-  const data = days.map((d) => ({ ...d, capacityLine: d.closed ? 0 : d.capacity }));
+  // A closed day has no places: its column is striped, as tall as the others.
+  const tallest = Math.max(1, ...days.map((d) => d.capacity));
+  const data = days.map((d) => ({
+    ...d,
+    free: d.closed ? 0 : Math.max(0, d.capacity - d.booked),
+    shut: d.closed ? Math.max(0, (d.capacity || tallest) - d.booked) : 0,
+  }));
   return (
-    <div className="h-72 w-full" role="img" aria-label="Pieces booked per due date against daily capacity. The same numbers are in the table below.">
+    <div className="h-52 w-full" role="img" aria-label="Pieces booked and places free per due date. The same numbers are in the table below.">
       <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -12 }} barCategoryGap={2}>
-          <CartesianGrid vertical={false} stroke={GRID} />
+        <BarChart data={data} margin={{ top: 18, right: 0, bottom: 0, left: -28 }} barCategoryGap={days.length > 45 ? 1 : 2}>
+          <defs>
+            <pattern id="closed-day" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="8" height="8" fill="#f8f3ed" />
+              <rect width="4" height="8" fill="#cfc3b8" />
+            </pattern>
+          </defs>
           <XAxis
             dataKey="date"
             tickFormatter={shortDate}
             tick={axisTick}
             tickLine={false}
-            axisLine={{ stroke: GRID }}
-            interval={Math.max(0, Math.ceil(days.length / 10) - 1)}
+            axisLine={false}
+            interval={Math.max(0, Math.ceil(days.length / 7) - 1)}
           />
           <YAxis allowDecimals={false} tick={axisTick} tickLine={false} axisLine={false} />
           <Tooltip content={LoadTooltip} cursor={{ fill: '#f4eff6' }} />
-          <Legend formatter={legendText} iconSize={10} itemSorter={() => 0} />
-          <Bar dataKey="booked" name="Pieces booked" legendType="square" fill={SERIES_1} radius={BAR_RADIUS_UP} maxBarSize={18}>
+          <Bar dataKey="booked" stackId="day" fill={SERIES_1} radius={3}>
             {data.map((d) => (
               <Cell key={d.date} fill={isFull(d) ? STATUS_FULL : SERIES_1} />
             ))}
+            {days.length <= 31 && <LabelList dataKey="booked" position="top" formatter={(n) => (Number(n) > 0 ? String(n) : '')} style={barLabel} />}
           </Bar>
-          <Line
-            dataKey="capacityLine"
-            name="Capacity"
-            type="stepAfter"
-            stroke={REFERENCE}
-            strokeWidth={2}
-            strokeDasharray="4 3"
-            dot={false}
-            activeDot={false}
-            legendType="plainline"
-            isAnimationActive={false}
-          />
-        </ComposedChart>
+          <Bar dataKey="free" stackId="day" fill={FREE} radius={3} />
+          <Bar dataKey="shut" stackId="day" fill="url(#closed-day)" radius={3} />
+        </BarChart>
       </ResponsiveContainer>
     </div>
   );
@@ -168,88 +165,19 @@ function RevenueTooltip({ active, payload }: TipProps) {
 
 export function RevenueChart({ months }: { months: RevenueMonth[] }) {
   return (
-    <div className="h-72 w-full" role="img" aria-label="Money received and value of orders booked per month. The same numbers are in the table below.">
+    <div className="h-60 w-full" role="img" aria-label="Money received and value of orders booked per month. The same numbers are in the table below.">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={months} margin={{ top: 8, right: 8, bottom: 0, left: 4 }} barGap={2}>
+        <BarChart data={months} margin={{ top: 20, right: 0, bottom: 0, left: -8 }} barGap={2}>
           <CartesianGrid vertical={false} stroke={GRID} />
-          <XAxis dataKey="month" tickFormatter={monthLabel} tick={axisTick} tickLine={false} axisLine={{ stroke: GRID }} />
+          <XAxis dataKey="month" tickFormatter={(m: string) => monthLabel(m).split(' ')[0]!} tick={axisTick} tickLine={false} axisLine={{ stroke: GRID }} />
           <YAxis tickFormatter={shortRs} tick={axisTick} tickLine={false} axisLine={false} width={64} />
           <Tooltip content={RevenueTooltip} cursor={{ fill: '#f4eff6' }} />
-          <Legend formatter={legendText} iconSize={10} itemSorter={() => 0} />
-          <Bar dataKey="received" name="Received" legendType="square" fill={SERIES_1} radius={BAR_RADIUS_UP} maxBarSize={28} />
-          <Bar dataKey="booked" name="Orders booked" legendType="square" fill={SERIES_2} radius={BAR_RADIUS_UP} maxBarSize={28} />
-        </BarChart>
-      </ResponsiveContainer>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Karigar payouts: earned per karigar this month (one series, horizontal)
-// ---------------------------------------------------------------------------
-
-function PayoutTooltip({ active, payload }: TipProps) {
-  const k = payload?.[0]?.payload as KarigarPayout | undefined;
-  if (!active || !k) return null;
-  return (
-    <TooltipBox
-      title={k.name}
-      lines={[
-        { label: 'Earned', value: formatRs(k.amount), color: SERIES_1 },
-        { label: 'Pieces', value: String(k.pieces) },
-        { label: 'Unpaid', value: formatRs(k.unpaid) },
-      ]}
-    />
-  );
-}
-
-export function PayoutsChart({ karigars }: { karigars: KarigarPayout[] }) {
-  const height = Math.max(120, karigars.length * 40 + 40);
-  return (
-    <div className="w-full" style={{ height }} role="img" aria-label="Payout earned per karigar this month. The same numbers are in the table below.">
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={karigars} layout="vertical" margin={{ top: 4, right: 16, bottom: 0, left: 8 }}>
-          <CartesianGrid horizontal={false} stroke={GRID} />
-          <XAxis type="number" tickFormatter={shortRs} tick={axisTick} tickLine={false} axisLine={false} />
-          <YAxis type="category" dataKey="name" tick={axisTick} tickLine={false} axisLine={false} width={120} />
-          <Tooltip content={PayoutTooltip} cursor={{ fill: '#f4eff6' }} />
-          <Bar dataKey="amount" name="Earned" legendType="square" fill={SERIES_1} radius={BAR_RADIUS_RIGHT} maxBarSize={18} />
-        </BarChart>
-      </ResponsiveContainer>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Turnaround: average days from booking to delivery per garment type
-// ---------------------------------------------------------------------------
-
-function TurnaroundTooltip({ active, payload }: TipProps) {
-  const g = payload?.[0]?.payload as GarmentTurnaround | undefined;
-  if (!active || !g) return null;
-  return (
-    <TooltipBox
-      title={g.garmentName}
-      lines={[
-        { label: 'Days to deliver', value: String(g.avgDaysToDeliver), color: SERIES_1 },
-        { label: 'Days to ready', value: g.avgDaysToReady === null ? '–' : String(g.avgDaysToReady) },
-        { label: 'On time', value: `${g.onTimePct}% of ${g.pieces}` },
-      ]}
-    />
-  );
-}
-
-export function TurnaroundChart({ garments }: { garments: GarmentTurnaround[] }) {
-  const height = Math.max(120, garments.length * 40 + 40);
-  return (
-    <div className="w-full" style={{ height }} role="img" aria-label="Average days from booking to delivery per garment type. The same numbers are in the table below.">
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={garments} layout="vertical" margin={{ top: 4, right: 16, bottom: 0, left: 8 }}>
-          <CartesianGrid horizontal={false} stroke={GRID} />
-          <XAxis type="number" allowDecimals={false} tick={axisTick} tickLine={false} axisLine={false} unit=" d" />
-          <YAxis type="category" dataKey="garmentName" tick={axisTick} tickLine={false} axisLine={false} width={120} />
-          <Tooltip content={TurnaroundTooltip} cursor={{ fill: '#f4eff6' }} />
-          <Bar dataKey="avgDaysToDeliver" name="Days to deliver" legendType="square" fill={SERIES_1} radius={BAR_RADIUS_RIGHT} maxBarSize={18} />
+          <Bar dataKey="received" fill={SERIES_1} radius={BAR_RADIUS_UP} maxBarSize={32}>
+            <LabelList dataKey="received" position="top" formatter={moneyLabel} style={barLabel} />
+          </Bar>
+          <Bar dataKey="booked" fill={SERIES_2} radius={BAR_RADIUS_UP} maxBarSize={32}>
+            <LabelList dataKey="booked" position="top" formatter={moneyLabel} style={barLabel} />
+          </Bar>
         </BarChart>
       </ResponsiveContainer>
     </div>

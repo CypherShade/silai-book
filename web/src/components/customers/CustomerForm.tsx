@@ -71,7 +71,7 @@ export default function CustomerForm({ customer }: { customer?: Customer }) {
   });
 
   return (
-    <form onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-start">
+    <form onSubmit={onSubmit} noValidate className={`grid gap-4 sm:items-start ${isEdit ? 'sm:grid-cols-[1fr_1fr_auto]' : 'sm:grid-cols-2'}`}>
       <Input label="Name" autoComplete="off" error={errors.name?.message} {...register('name')} />
       <Input
         label="Phone"
@@ -82,13 +82,13 @@ export default function CustomerForm({ customer }: { customer?: Customer }) {
         error={errors.phone?.message}
         {...register('phone')}
       />
-      <div className="sm:pt-6">
+      <div className={isEdit ? 'sm:pt-6' : 'sm:col-span-2'}>
         <Button type="submit" loading={isSubmitting} disabled={isEdit && !isDirty} fullWidth>
           {isEdit ? 'Save' : 'Add customer'}
         </Button>
       </div>
       {existingId && (
-        <p className="text-sm sm:col-span-3">
+        <p className="text-sm sm:col-span-full">
           <Link href={`/owner/customers/${existingId}`} className="font-medium text-brand-700 hover:underline">
             Open the customer with this number
           </Link>
@@ -97,7 +97,7 @@ export default function CustomerForm({ customer }: { customer?: Customer }) {
       {message && (
         <p
           role={message.kind === 'error' ? 'alert' : 'status'}
-          className={`text-sm sm:col-span-3 ${message.kind === 'ok' ? 'text-thread-700' : 'text-red-600'}`}
+          className={`text-sm sm:col-span-full ${message.kind === 'ok' ? 'text-thread-700' : 'text-red-600'}`}
         >
           {message.text}
         </p>

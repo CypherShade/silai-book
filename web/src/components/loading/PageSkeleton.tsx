@@ -10,7 +10,7 @@ export interface PageSkeletonProps {
   /** Read out by screen readers, e.g. "Loading customers". */
   label: string;
   /** Same max width as the real page, so nothing jumps when it arrives. */
-  width: 'max-w-3xl' | 'max-w-5xl' | 'max-w-6xl';
+  width: 'max-w-3xl' | 'max-w-5xl' | 'max-w-6xl' | 'max-w-7xl';
   /** Number of small total boxes above the cards. */
   stats?: number;
   /** One Tailwind height per card. */

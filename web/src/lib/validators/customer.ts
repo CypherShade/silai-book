@@ -53,6 +53,19 @@ export interface CustomerListItem extends Customer {
   balanceDue: number;
 }
 
+/** Part of the Customers page. `customers` has a limit, `count` and `total` don't. */
+export interface CustomerGroup {
+  count: number;
+  /** What they owe together. */
+  total: number;
+  customers: CustomerListItem[];
+}
+
+export interface CustomerGroups {
+  owing: CustomerGroup;
+  settled: CustomerGroup;
+}
+
 export interface CustomerOrder {
   id: number;
   orderNo: string;
