@@ -34,34 +34,34 @@ function PieceRow({ piece, today, selected, onSelect }: { piece: KarigarPiece; t
         type="button"
         aria-current={selected || undefined}
         onClick={onSelect}
-        className={`flex w-full items-center gap-3 rounded-3xl border-2 p-3 text-left transition-colors ${
+        className={`flex w-full items-center gap-3 rounded-2xl border-2 p-2.5 text-left transition-colors ${
           selected ? 'border-white bg-white lg:border-brand-500 lg:bg-lilac' : 'border-white bg-white hover:border-brand-300'
         }`}
       >
         {finished ? (
-          <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-thread-100 text-thread-700">
-            <Icon name="check" className="size-7" />
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-thread-100 text-thread-700">
+            <Icon name="check" className="size-5" />
           </span>
         ) : (
-          <GarmentIcon garment={piece.garmentName} className={`size-14 ${selected ? 'lg:bg-white!' : ''}`} />
+          <GarmentIcon garment={piece.garmentName} className={`size-11 ${selected ? 'lg:bg-white!' : ''}`} />
         )}
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-display text-xl leading-tight font-medium text-gray-900">{piece.garmentName}</span>
-          <span className="block truncate text-sm text-gray-700">
+          <span className="block truncate font-display text-base leading-tight font-medium text-gray-900">{piece.garmentName}</span>
+          <span className="block truncate text-xs text-gray-700">
             {piece.customerName}, {piece.orderNo}
           </span>
-          <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-700">
+          <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-700">
             {finished ? (
               'Waiting for the customer'
             ) : (
               <>
-                <span className={`rounded-full px-2.5 py-0.5 font-semibold whitespace-nowrap ${PILL[due.tone]}`}>{due.title}</span>
+                <span className={`rounded-full px-2 py-0.5 font-semibold whitespace-nowrap ${PILL[due.tone]}`}>{due.title}</span>
                 {piece.status !== 'booked' && statusLabel(piece.status)}
               </>
             )}
           </span>
         </span>
-        <Icon name="right" className="size-6 text-gray-700" />
+        <Icon name="right" className="size-4 text-gray-700" />
       </button>
     </li>
   );
@@ -91,13 +91,13 @@ export default function MyWork({ pieces, today, profile }: { pieces: KarigarPiec
 
   return (
     <>
-      <aside className={`bg-gray-100 lg:block lg:w-96 lg:shrink-0 ${openOnPhone ? 'hidden' : ''}`}>
+      <aside className={`bg-gray-100 lg:block lg:w-80 lg:shrink-0 ${openOnPhone ? 'hidden' : ''}`}>
         <div className="flex min-h-dvh flex-col lg:sticky lg:top-0 lg:h-[calc(100dvh-2rem)] lg:min-h-0">
-          <div className="px-5 pt-6 pb-4">
+          <div className="px-5 pt-5 pb-3">
             <Logo />
-            <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-3">
-              <h1 className="text-4xl text-gray-900">My work</h1>
-              <p className="text-gray-700">
+            <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3">
+              <h1 className="text-3xl text-gray-900">My work</h1>
+              <p className="text-sm text-gray-700">
                 {todo.length} to do
                 {late > 0 && (
                   <>
@@ -108,16 +108,16 @@ export default function MyWork({ pieces, today, profile }: { pieces: KarigarPiec
             </div>
           </div>
 
-          <nav aria-label="My work" className="flex-1 space-y-5 px-4 pb-5 lg:overflow-y-auto [scrollbar-color:var(--color-gray-300)_transparent] [scrollbar-width:thin]">
+          <nav aria-label="My work" className="flex-1 space-y-4 px-4 pb-4 lg:overflow-y-auto [scrollbar-color:var(--color-gray-300)_transparent] [scrollbar-width:thin]">
             {groups.length === 0 && (
-              <p className="rounded-3xl bg-white p-5 text-gray-700">Nothing to do right now. New work shows here when the owner gives it to you.</p>
+              <p className="rounded-2xl bg-white p-4 text-sm text-gray-700">Nothing to do right now. New work shows here when the owner gives it to you.</p>
             )}
             {groups.map((group) => (
               <section key={group.title}>
-                <h2 className="mb-2 px-1 text-xl font-medium text-gray-900">
+                <h2 className="mb-1.5 px-1 text-base font-medium text-gray-900">
                   {group.title} ({group.items.length})
                 </h2>
-                <ul className="space-y-2.5">
+                <ul className="space-y-2">
                   {group.items.map((p) => (
                     <PieceRow key={p.id} piece={p} today={today} selected={p.id === piece?.id} onSelect={() => choose(p.id)} />
                   ))}
@@ -130,7 +130,7 @@ export default function MyWork({ pieces, today, profile }: { pieces: KarigarPiec
         </div>
       </aside>
 
-      <main className={`min-w-0 flex-1 p-4 lg:block lg:px-8 lg:py-7 ${openOnPhone ? '' : 'hidden'}`}>
+      <main className={`min-w-0 flex-1 p-4 lg:block lg:px-6 lg:py-6 ${openOnPhone ? '' : 'hidden'}`}>
         <Button variant="secondary" className="mb-4 lg:hidden" onClick={() => choose(null)}>
           <Icon name="left" />
           Back to my work
@@ -140,7 +140,7 @@ export default function MyWork({ pieces, today, profile }: { pieces: KarigarPiec
         ) : piece ? (
           <PieceDetails key={piece.id} piece={piece} today={today} />
         ) : (
-          <div className="flex min-h-80 items-center justify-center rounded-3xl bg-white p-8 text-center text-lg text-gray-700">
+          <div className="flex min-h-80 items-center justify-center rounded-3xl bg-white p-6 text-center text-sm text-gray-700">
             Your work will open here.
           </div>
         )}

@@ -1,32 +1,47 @@
 // Orders board (Client Component) [C]
 //
-// One column per status. The orders live in the Redux store (ordersSlice):
-// changing a filter dispatches fetchBoard, the buttons on a card dispatch
-// moveItem and assignItem, and the columns are drawn again from the new state.
+// What to do first: orders in groups by due date (late, today, next 7 days,
+// later). The four boxes on top count them, and a click shows only that group.
+// The orders live in the Redux store (ordersSlice): changing a filter
+// dispatches fetchBoard, the buttons on a row dispatch moveItem and assignItem,
+// and the rows are drawn again from the new state.
 
 'use client';
 
 import { useEffect, useState } from 'react';
 import Button from '@/components/ui/Button';
-import Input, { fieldClass } from '@/components/ui/Input';
+import { fieldClass } from '@/components/ui/Input';
 import OrderCard from '@/components/board/OrderCard';
 import Icon from '@/components/ui/Icon';
-import { statusLabel } from '@/lib/format';
+import { formatDate, statusLabel } from '@/lib/format';
+import { groupOrders, ORDER_GROUPS, type OrderGroup } from '@/lib/orderGroups';
 import { useDebounce } from '@/lib/useDebounce';
-import { ORDER_STATUSES } from '@/lib/validators/order';
+import { addDays, ORDER_STATUSES } from '@/lib/validators/order';
 import type { KarigarOption } from '@/lib/validators/karigar';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { assignItem, COLUMN_LIMIT, fetchBoard, moveItem, NO_FILTERS, type BoardFilters } from '@/store/ordersSlice';
 
-/** Left to right in the order of the work; alteration sits next to stitching, where it goes back to. */
-const COLUMNS = ['booked', 'cutting', 'stitching', 'alteration_requested', 'ready', 'delivered', 'cancelled'];
+const GROUPS: Record<OrderGroup, { title: string; edge: string }> = {
+  late: { title: 'Late', edge: 'border-tape-400' },
+  pickup: { title: 'Ready, waiting for the customer', edge: 'border-thread-400' },
+  today: { title: 'Due today', edge: 'border-tape-200' },
+  week: { title: 'Next 7 days', edge: 'border-brand-300' },
+  later: { title: 'Later', edge: 'border-brand-700' },
+  finished: { title: 'Delivered and cancelled', edge: 'border-gray-300' },
+};
+
+/** Orders shown per group before "Show all", so a long group doesn't push the next one away. */
+const SHOWN = 5;
 
 export interface OrdersBoardProps {
   karigars: KarigarOption[];
   today: string;
-  /** Column to open on, '' for all of them. */
+  /** Status to open on, '' for all of them. */
   initialStatus?: string;
 }
+
+/** 'Fri, 1 Jan' */
+const dayAndMonth = (date: string) => formatDate(date).replace(/ \d{4}$/, '');
 
 export default function OrdersBoard({ karigars, today, initialStatus = '' }: OrdersBoardProps) {
   const dispatch = useAppDispatch();
@@ -35,8 +50,10 @@ export default function OrdersBoard({ karigars, today, initialStatus = '' }: Ord
   const [filters, setFilters] = useState<BoardFilters>({ ...NO_FILTERS, status: initialStatus });
   // Phones: the filters fold away so the orders come first.
   const [showFilters, setShowFilters] = useState(false);
-  // The last card a button was pressed on, and its column then: it settles in when it arrives in the next one.
-  const [moved, setMoved] = useState<{ id: number; from: string } | null>(null);
+  // The box that was clicked: only that group is shown.
+  const [only, setOnly] = useState<OrderGroup | null>(null);
+  // Groups opened with "Show all".
+  const [showAll, setShowAll] = useState<OrderGroup[]>([]);
   const set = (change: Partial<BoardFilters>) => setFilters((old) => ({ ...old, ...change }));
   // Typing a search waits for a pause; the other filters apply at once.
   const search = useDebounce(filters.search.trim(), 300);
@@ -47,60 +64,77 @@ export default function OrdersBoard({ karigars, today, initialStatus = '' }: Ord
   }, [dispatch, column, due, karigar, search]);
 
   const reload = () => void dispatch(fetchBoard({ status: column, due, karigar, search }));
-  const isFiltered = Object.values(filters).some((v) => v !== '');
+  const isFiltered = only !== null || Object.values(filters).some((v) => v !== '');
   const firstLoad = orders.length === 0 && (status === 'idle' || status === 'loading');
 
+
+  const groups = groupOrders(orders, today);
+  const visible = ORDER_GROUPS.filter((g) => groups[g].length > 0 && (only === null || g === only));
+  const weekEnd = dayAndMonth(addDays(today, 7));
+  const tiles: { group: OrderGroup; hint: string; look: string }[] = [
+    { group: 'late', hint: groups.late.length > 0 ? 'Do these first' : 'Nothing is late', look: 'bg-tape-400 text-brand-900' },
+    { group: 'today', hint: groups.today.length > 0 ? 'Finish these today' : 'Nothing for today', look: 'bg-apricot text-tape-800' },
+    { group: 'week', hint: `Until ${weekEnd}`, look: 'bg-brand-200 text-brand-900' },
+    { group: 'later', hint: `After ${weekEnd}`, look: 'bg-brand-700 text-white' },
+  ];
+  const limitReached = ORDER_STATUSES.some((s) => orders.filter((o) => o.status === s).length >= COLUMN_LIMIT);
+
   return (
-    <div className="space-y-4">
-      <div className="sm:hidden">
-        <Button variant="secondary" fullWidth aria-expanded={showFilters} aria-controls="board-filters" onClick={() => setShowFilters((s) => !s)}>
+    <div className="mx-auto max-w-7xl space-y-4">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <h1 className="mr-auto pr-4 text-4xl text-gray-900">Board</h1>
+        <Button className="sm:hidden" variant="secondary" aria-expanded={showFilters} aria-controls="board-filters" onClick={() => setShowFilters((s) => !s)}>
           <Icon name="filter" />
-          {showFilters ? 'Hide filters' : isFiltered ? 'Search and filter (on)' : 'Search and filter'}
+          {showFilters ? 'Hide filters' : isFiltered ? 'Filters (on)' : 'Filters'}
         </Button>
-      </div>
-      <div
-        id="board-filters"
-        className={`${showFilters ? 'grid' : 'hidden'} gap-3 rounded-3xl bg-white p-4 sm:grid sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto] lg:items-end`}
-      >
-        <Input
-          label="Search"
-          type="search"
-          autoComplete="off"
-          maxLength={50}
-          placeholder="Order number or phone"
-          value={filters.search}
-          onChange={(e) => set({ search: e.target.value })}
-        />
-        <Input label="Due date" type="date" value={due} onChange={(e) => set({ due: e.target.value })} />
-        <div>
-          <label htmlFor="board-status" className="mb-1 block text-sm font-semibold text-gray-800">
-            Status
+        <div
+          id="board-filters"
+          className={`${showFilters ? 'grid' : 'hidden'} w-full grid-cols-1 gap-2.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center lg:flex-1 lg:flex-nowrap lg:justify-end`}
+        >
+          <div className="relative sm:w-56 lg:w-auto lg:max-w-64 lg:min-w-40 lg:flex-1">
+            <Icon name="search" className="pointer-events-none absolute top-3 left-3 size-5 text-gray-500" />
+            <input
+              type="search"
+              aria-label="Search by order number or phone"
+              autoComplete="off"
+              maxLength={50}
+              placeholder="Order no. or phone"
+              className={`${fieldClass} pl-10`}
+              value={filters.search}
+              onChange={(e) => set({ search: e.target.value })}
+            />
+          </div>
+          <label className="flex items-center gap-2 text-sm font-semibold whitespace-nowrap text-gray-800">
+            Due
+            <input type="date" aria-label="Due date" className={`${fieldClass} font-normal lg:w-36`} value={due} onChange={(e) => set({ due: e.target.value })} />
           </label>
-          <select id="board-status" className={fieldClass} value={column} onChange={(e) => set({ status: e.target.value })}>
-            <option value="">All</option>
+          <select aria-label="Status" className={`${fieldClass} sm:w-32`} value={column} onChange={(e) => set({ status: e.target.value })}>
+            <option value="">All statuses</option>
             {ORDER_STATUSES.map((s) => (
               <option key={s} value={s}>
                 {statusLabel(s)}
               </option>
             ))}
           </select>
-        </div>
-        <div>
-          <label htmlFor="board-karigar" className="mb-1 block text-sm font-semibold text-gray-800">
-            Karigar
-          </label>
-          <select id="board-karigar" className={fieldClass} value={karigar} onChange={(e) => set({ karigar: e.target.value })}>
-            <option value="">All</option>
+          <select aria-label="Karigar" className={`${fieldClass} sm:w-32`} value={karigar} onChange={(e) => set({ karigar: e.target.value })}>
+            <option value="">All karigars</option>
             {karigars.map((k) => (
               <option key={k.id} value={k.id}>
                 {k.name}
               </option>
             ))}
           </select>
+          <Button
+            variant="secondary"
+            disabled={!isFiltered}
+            onClick={() => {
+              setFilters(NO_FILTERS);
+              setOnly(null);
+            }}
+          >
+            Clear
+          </Button>
         </div>
-        <Button variant="secondary" disabled={!isFiltered} onClick={() => setFilters(NO_FILTERS)}>
-          Clear
-        </Button>
       </div>
 
       {actionError && (
@@ -118,52 +152,85 @@ export default function OrdersBoard({ karigars, today, initialStatus = '' }: Ord
       )}
 
       {firstLoad ? (
-        <div role="status" className="flex gap-3 overflow-hidden">
+        <div role="status" className="space-y-4">
           <span className="sr-only">Loading orders…</span>
-          {COLUMNS.slice(0, 4).map((c) => (
-            <div key={c} aria-hidden="true" className="w-[82vw] max-w-72 shrink-0 animate-pulse rounded-2xl bg-gray-100 p-3 md:w-68">
-              <div className="mb-3 h-6 w-24 rounded bg-gray-200" />
-              <div className="h-44 rounded-xl bg-white" />
-            </div>
-          ))}
+          <div aria-hidden="true" className="grid animate-pulse grid-cols-2 gap-3 lg:grid-cols-4">
+            {tiles.map((t) => (
+              <div key={t.group} className="h-19 rounded-3xl bg-gray-200" />
+            ))}
+          </div>
+          <div aria-hidden="true" className="h-80 animate-pulse rounded-3xl bg-white" />
         </div>
       ) : (
-        <div
-          className={`-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-4 transition-opacity md:mx-0 md:snap-none md:px-0 ${status === 'loading' ? 'opacity-60' : ''}`}
-          aria-busy={status === 'loading'}
-        >
-          {COLUMNS.filter((c) => column === '' || c === column).map((c) => {
-            const inColumn = orders.filter((o) => o.status === c);
+        <div className={`space-y-4 transition-opacity ${status === 'loading' ? 'opacity-60' : ''}`} aria-busy={status === 'loading'}>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {tiles.map(({ group, hint, look }) => (
+              <button
+                key={group}
+                type="button"
+                aria-pressed={only === group}
+                onClick={() => setOnly((old) => (old === group ? null : group))}
+                className={`flex h-19 items-center gap-3.5 rounded-3xl px-4 text-left transition-[box-shadow,opacity] hover:shadow-md sm:px-5 ${look} ${
+                  only === group ? 'ring-2 ring-brand-900 ring-offset-2 ring-offset-page' : only ? 'opacity-60' : ''
+                }`}
+              >
+                <span className="font-display text-4xl">{groups[group].length}</span>
+                <span>
+                  <span className="block text-sm font-semibold">{GROUPS[group].title}</span>
+                  <span className="block text-xs">{hint}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+
+          {visible.map((g) => {
+            // Finished orders stay folded unless they were asked for.
+            const start = g === 'finished' && column === '' && search === '' ? 0 : SHOWN;
+            const all = only === g || showAll.includes(g);
+            const rows = all ? groups[g] : groups[g].slice(0, start);
             return (
-              <section key={c} aria-label={statusLabel(c)} className="w-[82vw] max-w-72 shrink-0 snap-start rounded-3xl bg-gray-100 p-3 md:w-68">
-                <h2 className="mb-3 flex items-center justify-between px-1 font-medium text-gray-900">
-                  {statusLabel(c)}
-                  <span className="rounded-full bg-white px-2.5 font-sans text-sm tabular-nums text-gray-700">{inColumn.length}</span>
-                </h2>
-                <div className="space-y-3">
-                  {inColumn.map((o) => (
-                    <OrderCard
-                      key={o.id}
-                      order={o}
-                      karigars={karigars}
-                      today={today}
-                      savingItemId={savingItemId}
-                      arrived={moved?.id === o.id && moved.from !== o.status}
-                      onMove={(orderId, itemId, to) => {
-                        setMoved({ id: orderId, from: o.status });
-                        void dispatch(moveItem({ orderId, itemId, status: to }));
-                      }}
-                      onAssign={(orderId, itemId, karigarId) => void dispatch(assignItem({ orderId, itemId, karigarId }))}
-                    />
-                  ))}
-                  {inColumn.length === 0 && <p className="rounded-xl border border-dashed border-gray-300 px-3 py-6 text-center text-sm text-gray-600">No orders here</p>}
-                  {inColumn.length >= COLUMN_LIMIT && (
-                    <p className="text-xs text-gray-600">Only the first {COLUMN_LIMIT} are shown. Search or filter to find others.</p>
+              <section key={g} aria-label={GROUPS[g].title} className="@container">
+                <div className="mb-1.5 flex min-h-8 items-center justify-between gap-3 px-2">
+                  <h2 className={`flex items-center gap-1.5 font-sans text-sm font-bold ${g === 'late' ? 'text-red-900' : 'text-gray-900'}`}>
+                    {g === 'late' && <Icon name="alert" className="size-4" />}
+                    {GROUPS[g].title} ({groups[g].length})
+                  </h2>
+                  {only !== g && groups[g].length > start && (
+                    <button
+                      type="button"
+                      aria-expanded={all}
+                      onClick={() => setShowAll((old) => (old.includes(g) ? old.filter((x) => x !== g) : [...old, g]))}
+                      className="rounded-lg px-2 py-1 text-sm font-semibold text-brand-700 hover:underline"
+                    >
+                      {all ? 'Show less' : `Show all ${groups[g].length}`}
+                    </button>
                   )}
                 </div>
+                {rows.length > 0 && (
+                  <div className={`divide-y divide-gray-100 overflow-hidden rounded-2xl border-l-6 bg-white ${GROUPS[g].edge}`}>
+                    {rows.map((o) => (
+                      <OrderCard
+                        key={o.id}
+                        order={o}
+                        karigars={karigars}
+                        today={today}
+                        savingItemId={savingItemId}
+                        onMove={(orderId, itemId, to) => void dispatch(moveItem({ orderId, itemId, status: to }))}
+                        onAssign={(orderId, itemId, karigarId) => void dispatch(assignItem({ orderId, itemId, karigarId }))}
+                      />
+                    ))}
+                  </div>
+                )}
               </section>
             );
           })}
+
+          {visible.length === 0 && status !== 'failed' && (
+            <p className="rounded-3xl border border-dashed border-gray-300 px-3 py-10 text-center text-sm text-gray-600">
+              {isFiltered ? 'No orders match. Press Clear to see them all.' : 'No orders yet.'}
+            </p>
+          )}
+          {limitReached && <p className="text-xs text-gray-600">Only the first {COLUMN_LIMIT} of a status are shown. Search or filter to find others.</p>}
         </div>
       )}
     </div>
