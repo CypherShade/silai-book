@@ -3,11 +3,13 @@
 // Everything the owner's home page shows, in one call. Used by GET
 // /api/dashboard and directly by the owner dashboard (Server Component).
 //
-//   counts            open orders per status, plus deliveries in the last 30 days
+//   counts            open orders per status, the ones due after today, and
+//                     deliveries in the last 30 days
 //   dueToday          due today and not ready yet (still to finish today)
 //   overdue           past the due date and not ready yet
 //   readyNotCollected ready, waiting for the customer (with balance due)
-//   inProgress        the next orders to finish, soonest due first
+//   inProgress        the next orders to finish after today, soonest due first
+//                     (late and due today have their own lists)
 //   load              the next 7 days: pieces booked vs capacity, closed days
 //
 // "Today" is Asia/Karachi (SQL_TODAY), not Neon's UTC.
@@ -17,7 +19,7 @@ import { db, SHOP_TIME_ZONE, SQL_TODAY } from '@/server/db';
 
 const IN_PROGRESS = `('booked', 'cutting', 'stitching', 'alteration_requested')`;
 const LIST_LIMIT = 50;
-const IN_PROGRESS_LIMIT = 6;
+const IN_PROGRESS_LIMIT = 3;
 
 export interface DashboardOrder {
   id: number;
@@ -52,6 +54,8 @@ export interface DashboardCounts {
   stitching: number;
   alterationRequested: number;
   ready: number;
+  /** Not ready yet and due after today: all of them, inProgress lists only the first */
+  comingUp: number;
   delivered30d: number;
 }
 
@@ -129,6 +133,7 @@ async function getCounts(): Promise<DashboardCounts> {
             count(*) FILTER (WHERE status = 'stitching') AS stitching,
             count(*) FILTER (WHERE status = 'alteration_requested') AS alteration_requested,
             count(*) FILTER (WHERE status = 'ready') AS ready,
+            count(*) FILTER (WHERE status IN ${IN_PROGRESS} AND due_date > ${SQL_TODAY}) AS coming_up,
             count(*) FILTER (WHERE status = 'delivered' AND delivered_at >= now() - interval '30 days') AS delivered_30d
        FROM orders`,
   );
@@ -139,6 +144,7 @@ async function getCounts(): Promise<DashboardCounts> {
     stitching: r.stitching ?? 0,
     alterationRequested: r.alteration_requested ?? 0,
     ready: r.ready ?? 0,
+    comingUp: r.coming_up ?? 0,
     delivered30d: r.delivered_30d ?? 0,
   };
 }
@@ -180,7 +186,7 @@ export async function getDashboard(): Promise<Dashboard> {
     listOrders(`o.due_date = ${SQL_TODAY} AND o.status IN ${IN_PROGRESS}`, 'o.id'),
     listOrders(`o.due_date < ${SQL_TODAY} AND o.status IN ${IN_PROGRESS}`, 'o.due_date, o.id'),
     listOrders(`o.status = 'ready'`, 'o.due_date, o.id'),
-    listOrders(`o.status IN ${IN_PROGRESS}`, 'o.due_date, o.id', IN_PROGRESS_LIMIT),
+    listOrders(`o.due_date > ${SQL_TODAY} AND o.status IN ${IN_PROGRESS}`, 'o.due_date, o.id', IN_PROGRESS_LIMIT),
     getLoad(7),
   ]);
   return { today: todayRows.rows[0]!.today, counts, dueToday, overdue, readyNotCollected, inProgress, load };

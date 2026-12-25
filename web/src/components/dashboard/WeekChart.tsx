@@ -1,8 +1,8 @@
-// Pieces booked for each of the next days, against the shop's daily limit
+// Pieces the shop can still take on each of the next days
 //
 //   <WeekChart days={d.load} today={d.today} />
 //
-// Plain HTML bars, drawn on the server. Every bar carries its number, and a
+// Plain HTML, drawn on the server. Every day says its number in words, and a
 // full or closed day says so, so nothing depends on colour.
 
 import type { DayLoad } from '@/server/services/dashboard';
@@ -13,43 +13,38 @@ function weekday(iso: string): string {
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' });
 }
 
-export default function WeekChart({ days, today }: { days: DayLoad[]; today: string }) {
-  const top = Math.max(1, ...days.map((d) => Math.max(d.capacity, d.booked)));
-  const pct = (n: number) => `${(n / top) * 100}%`;
+const DAY = 'flex min-h-36 flex-col items-center rounded-2xl px-1 py-3 text-center';
 
+export default function WeekChart({ days, today }: { days: DayLoad[]; today: string }) {
   return (
-    <ul className="grid grid-cols-7 text-center text-sm">
+    <ul className="grid flex-1 grid-cols-4 gap-2 sm:grid-cols-7">
       {days.map((d) => {
-        const isToday = d.date === today;
-        const full = !d.closed && d.capacity > 0 && d.booked >= d.capacity;
-        const spoken = d.closed ? 'closed' : `${d.booked} of ${d.capacity} pieces${full ? ', full' : ''}`;
+        const name = <p className="text-sm font-semibold text-gray-900">{d.date === today ? 'Today' : weekday(d.date)}</p>;
+        if (d.closed) {
+          return (
+            <li
+              key={d.date}
+              title={d.closedReason ? `Closed: ${d.closedReason}` : undefined}
+              className={`${DAY} bg-[repeating-linear-gradient(135deg,var(--color-gray-100)_0_6px,transparent_6px_12px)]`}
+            >
+              {name}
+              <p className="my-auto text-sm font-semibold text-gray-700">Closed</p>
+            </li>
+          );
+        }
+        const free = Math.max(0, d.capacity - d.booked);
+        const used = d.capacity > 0 ? Math.min(100, (d.booked / d.capacity) * 100) : 0;
         return (
-          <li key={d.date} title={d.closed && d.closedReason ? `Closed: ${d.closedReason}` : undefined}>
-            <span className="sr-only">
-              {isToday ? 'Today' : weekday(d.date)}: {spoken}
-            </span>
-            <div aria-hidden="true">
-              <div className="relative mt-6 h-40">
-                {!d.closed && <div className="absolute inset-x-0 border-t border-dashed border-brand-900" style={{ bottom: pct(d.capacity) }} />}
-                {d.closed ? (
-                  <div className="absolute inset-x-1 inset-y-0 flex items-end justify-center rounded-xl bg-[repeating-linear-gradient(135deg,var(--color-gray-100)_0_6px,transparent_6px_12px)] pb-2 text-xs text-gray-700 sm:inset-x-2">
-                    Closed
-                  </div>
-                ) : (
-                  <div
-                    className={`absolute inset-x-1 bottom-0 rounded-xl transition-[height] duration-700 ease-sew sm:inset-x-2 ${
-                      full ? 'bg-[#b9391f]' : isToday ? 'bg-tape-400' : 'bg-tape-300'
-                    }`}
-                    style={{ height: d.booked > 0 ? pct(d.booked) : '4px' }}
-                  >
-                    <span className={`absolute inset-x-0 font-semibold ${full ? 'top-2 text-white' : '-top-6 bg-white/85 text-gray-900'}`}>
-                      {full ? 'Full' : d.booked}
-                    </span>
-                  </div>
-                )}
-              </div>
-              <p className={`mt-2 ${isToday ? 'font-semibold text-gray-900' : 'text-gray-700'}`}>{isToday ? 'Today' : weekday(d.date)}</p>
+          <li key={d.date} className={`${DAY} ${free === 0 ? 'bg-blush text-red-900' : 'bg-thread-50 text-thread-800'}`}>
+            {name}
+            <div className="my-auto">
+              <p className="font-display text-3xl">{free === 0 ? 'Full' : free}</p>
+              {free > 0 && <p className="text-xs">free</p>}
             </div>
+            <div aria-hidden="true" className={`h-1.5 w-4/5 overflow-hidden rounded-full ${free === 0 ? 'bg-white' : 'bg-thread-100'}`}>
+              <div className="h-full bg-tape-400" style={{ width: `${used}%` }} />
+            </div>
+            <p className="mt-1 text-xs">{d.booked} booked</p>
           </li>
         );
       })}

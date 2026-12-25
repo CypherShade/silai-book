@@ -3,8 +3,9 @@
 // Server Component: calls the services directly (no API round trip, no loading
 // spinner, the database is never exposed to the browser).
 //
-// The orders that need the owner come first: late, due today, ready to hand
-// over. Then the week's load, what is on the table, and who is working on it.
+// The owner's jobs for today come first, in three columns: finish these (late
+// and due today), call to collect (ready), coming up. Below them, the room left
+// for new orders this week and who is working.
 
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -12,112 +13,134 @@ import type { ReactNode } from 'react';
 import WeekChart from '@/components/dashboard/WeekChart';
 import { buttonClass } from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
+import GarmentIcon from '@/components/ui/GarmentIcon';
 import Icon from '@/components/ui/Icon';
 import { getDashboard, type DashboardOrder } from '@/server/services/dashboard';
 import { listKarigars } from '@/server/services/karigars';
 import { getPayoutsReport } from '@/server/services/reports';
+import { shortDate } from '@/lib/dueInfo';
 import { formatDate, formatRs, statusLabel } from '@/lib/format';
 import { shopToday } from '@/lib/validators/reports';
 
 export const metadata: Metadata = { title: 'Today' };
 
-/** Orders of one kind shown before "Show more". */
+/** Orders of one column shown before "more". */
 const FIRST = 3;
 
 const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
+/** 'Wed, 30 Dec', or '26 Oct 2027' when it is not this year. */
+const dueDay = (date: string, today: string) =>
+  date.slice(0, 4) === today.slice(0, 4) ? formatDate(date).replace(/ \d{4}$/, '') : shortDate(date, today);
+
 // ---------------------------------------------------------------------------
-// Orders that need the owner
+// One column of orders
 // ---------------------------------------------------------------------------
 
-interface Group {
-  key: string;
-  orders: DashboardOrder[];
-  tint: string;
-  flag: (o: DashboardOrder) => ReactNode;
-  note: (o: DashboardOrder) => string;
+interface Row {
+  order: DashboardOrder;
+  /** Top right: why this order is in the column. */
+  flag: ReactNode;
+  /** Under the flag. */
+  note: ReactNode;
+  /** Shows the customer's phone, to call, in place of the status. */
+  call?: boolean;
 }
 
-function OrderTile({ order: o, group }: { order: DashboardOrder; group: Group }) {
+const toPay = (o: DashboardOrder) =>
+  o.balance > 0 ? `${formatRs(o.balance)} to pay` : <span className="font-semibold text-thread-700">Paid</span>;
+
+function OrderRow({ order: o, flag, note, call = false }: Row) {
+  // "2 × Kurta, Pant" -> "Kurta"
+  const firstGarment = o.garments.split(', ')[0]!.replace(/^\d+ × /, '');
   return (
-    <li>
-      <Link href={`/owner/orders/${o.id}`} className={`block rounded-2xl p-4 transition-shadow hover:ring-2 hover:ring-brand-400 ${group.tint}`}>
-        <div className="flex items-baseline justify-between gap-3">
-          <p className="min-w-0 truncate font-semibold text-gray-900">{o.customerName}</p>
-          <p className="shrink-0 text-sm font-semibold text-gray-900">{group.flag(o)}</p>
-        </div>
-        <p className="mt-0.5 text-sm text-gray-800">
-          {o.garments}, {o.orderNo}
+    // The whole row opens the order: the name's link is stretched over it.
+    <li className="relative -mx-5 flex min-h-21 items-center gap-3 px-5 py-2 transition-colors hover:bg-brand-50">
+      <span className="relative">
+        <GarmentIcon garment={firstGarment} className="size-9" />
+        {o.pieces > 1 && (
+          <span aria-hidden="true" className="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full border-2 border-white bg-brand-500 text-[11px] font-bold text-white">
+            {o.pieces}
+          </span>
+        )}
+      </span>
+      <div className="min-w-0 flex-1">
+        <Link
+          href={`/owner/orders/${o.id}`}
+          title={`Open order ${o.orderNo}`}
+          className="block truncate text-sm font-semibold text-gray-900 after:absolute after:inset-0"
+        >
+          {o.customerName}
+        </Link>
+        <p className="truncate text-xs text-gray-600">
+          {o.orderNo}, {o.garments}
         </p>
-        <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 text-sm text-gray-800">
-          <p>{group.note(o)}</p>
-          <p>{o.balance > 0 ? `${formatRs(o.balance)} to pay` : 'Paid'}</p>
-        </div>
-      </Link>
+        {call ? (
+          <a
+            href={`tel:${o.customerPhone}`}
+            aria-label={`Call ${o.customerName}, ${o.customerPhone}`}
+            className="relative z-10 block w-fit text-xs font-semibold text-gray-900 hover:text-tape-700"
+          >
+            {o.customerPhone}
+          </a>
+        ) : (
+          <p className="text-xs font-semibold text-gray-900">{statusLabel(o.status)}</p>
+        )}
+      </div>
+      <div className="shrink-0 text-right">
+        <p className="text-sm font-semibold text-gray-900">{flag}</p>
+        <p className="mt-0.5 text-xs text-gray-600">{note}</p>
+      </div>
     </li>
   );
 }
 
-function NeedsYou({ groups }: { groups: Group[] }) {
-  const busy = groups.filter((g) => g.orders.length > 0);
-  if (busy.length === 0) {
-    return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-2xl bg-thread-50 px-6 py-12 text-center">
-        <Icon name="check" className="size-8 text-thread-600" />
-        <p className="text-gray-800">Nothing is late, due today or waiting to be collected.</p>
-      </div>
-    );
-  }
+interface ColumnProps {
+  title: string;
+  hint: ReactNode;
+  count: number;
+  look: string;
+  rows: Row[];
+  /** Shown when there are no orders. */
+  empty: string;
+  action?: ReactNode;
+}
+
+function JobColumn({ title, hint, count, look, rows, empty, action }: ColumnProps) {
+  const list = (some: Row[]) => (
+    <ul className="divide-y divide-gray-100">
+      {some.map((r) => (
+        <OrderRow key={r.order.id} {...r} />
+      ))}
+    </ul>
+  );
   return (
-    <div className="space-y-3">
-      {busy.map((g) => (
-        <div key={g.key} className="space-y-3">
-          <ul className="space-y-3">
-            {g.orders.slice(0, FIRST).map((o) => (
-              <OrderTile key={o.id} order={o} group={g} />
-            ))}
-          </ul>
-          {g.orders.length > FIRST && (
-            <details className="group">
-              <summary className="rounded-xl px-2 py-1 text-sm font-semibold text-brand-700 group-open:mb-3">
-                {g.orders.length - FIRST} more {g.key}
-              </summary>
-              <ul className="space-y-3">
-                {g.orders.slice(FIRST).map((o) => (
-                  <OrderTile key={o.id} order={o} group={g} />
-                ))}
-              </ul>
+    <section aria-label={title} className="flex min-w-0 flex-col overflow-hidden rounded-3xl bg-white">
+      <header className={`flex min-h-20 items-center gap-3.5 px-5 py-3 ${look}`}>
+        <p className="font-display text-4xl">{count}</p>
+        <div className="min-w-0 flex-1">
+          <h2 className="font-sans text-base font-semibold tracking-normal">{title}</h2>
+          <p className="text-xs">{hint}</p>
+        </div>
+        {action}
+      </header>
+      {rows.length === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-10 text-center">
+          <Icon name="check" className="size-7 text-thread-600" />
+          <p className="text-sm text-gray-700">{empty}</p>
+        </div>
+      ) : (
+        <div className="px-5 py-1">
+          {list(rows.slice(0, FIRST))}
+          {rows.length > FIRST && (
+            <details className="border-t border-gray-100">
+              <summary className="rounded-xl py-3 text-sm font-semibold text-brand-700">{rows.length - FIRST} more</summary>
+              {list(rows.slice(FIRST))}
             </details>
           )}
         </div>
-      ))}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Orders in progress
-// ---------------------------------------------------------------------------
-
-const STAGES = ['booked', 'cutting', 'stitching', 'ready', 'delivered'];
-
-function Progress({ order: o }: { order: DashboardOrder }) {
-  const step = STAGES.indexOf(o.status === 'alteration_requested' ? 'stitching' : o.status);
-  return (
-    <li>
-      <Link href={`/owner/orders/${o.id}`} className="-mx-2 block rounded-xl px-2 py-2 transition-colors hover:bg-brand-50">
-        <div className="flex items-baseline justify-between gap-3 text-sm">
-          <span className="min-w-0 truncate font-semibold text-gray-900">{o.customerName}</span>
-          <span className="shrink-0 text-gray-700">{statusLabel(o.status)}</span>
-        </div>
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-200" aria-hidden="true">
-          <div className="h-full rounded-full bg-tape-400" style={{ width: `${Math.max(4, (step / (STAGES.length - 1)) * 100)}%` }} />
-        </div>
-        <p className="mt-1.5 text-xs text-gray-600">
-          {o.orderNo}, due {formatDate(o.dueDate).replace(/ \d{4}$/, '')}
-        </p>
-      </Link>
-    </li>
+      )}
+    </section>
   );
 }
 
@@ -127,8 +150,6 @@ const initials = (name: string) =>
     .slice(0, 2)
     .map((w) => w.charAt(0).toUpperCase())
     .join('');
-
-const cardLink = 'text-sm font-semibold text-brand-700 underline-offset-4 hover:underline';
 
 // ---------------------------------------------------------------------------
 
@@ -140,37 +161,26 @@ export default async function OwnerDashboardPage() {
   ]);
   const team = karigars.filter((k) => k.isActive);
   const limit = d.load.find((day) => !day.closed)?.capacity;
+  const toCollect = d.readyNotCollected.reduce((sum, o) => sum + o.balance, 0);
 
-  const groups: Group[] = [
-    {
-      key: 'late',
-      orders: d.overdue,
-      tint: 'bg-blush',
-      flag: (o) => <span className="text-red-900">{days(o.daysLate)} late</span>,
-      note: (o) => statusLabel(o.status),
-    },
-    {
-      key: 'due today',
-      orders: d.dueToday,
-      tint: 'bg-apricot',
-      flag: () => 'Due today',
-      note: (o) => statusLabel(o.status),
-    },
-    {
-      key: 'ready to collect',
-      orders: d.readyNotCollected,
-      tint: 'bg-lilac',
-      flag: () => 'Ready',
-      note: (o) => (o.daysWaiting ? `Waiting ${days(o.daysWaiting)}` : 'Finished today'),
-    },
+  const finish: Row[] = [
+    ...d.overdue.map((o) => ({ order: o, flag: <span className="text-red-900">{days(o.daysLate)} late</span>, note: toPay(o) })),
+    ...d.dueToday.map((o) => ({ order: o, flag: <span className="text-tape-700">Due today</span>, note: toPay(o) })),
   ];
+  const collect: Row[] = d.readyNotCollected.map((o) => ({
+    order: o,
+    flag: o.balance > 0 ? <span className="text-tape-700">{formatRs(o.balance)}</span> : <span className="text-thread-700">Paid</span>,
+    note: o.daysWaiting ? `Waiting ${days(o.daysWaiting)}` : 'Finished today',
+    call: true,
+  }));
+  const next: Row[] = d.inProgress.map((o) => ({ order: o, flag: dueDay(o.dueDate, d.today), note: toPay(o) }));
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-4xl font-normal text-gray-900 lg:text-5xl">Today at the shop</h1>
-          <p className="mt-1 text-gray-700">{formatDate(d.today)}</p>
+    <div className="mx-auto max-w-7xl space-y-4">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-baseline gap-x-4">
+          <h1 className="text-4xl text-gray-900">Today at the shop</h1>
+          <p className="text-sm text-gray-700">{formatDate(d.today)}</p>
         </div>
         <Link href="/owner/orders/new" className={`${buttonClass()} max-md:hidden`}>
           <Icon name="plus" />
@@ -178,68 +188,90 @@ export default async function OwnerDashboardPage() {
         </Link>
       </header>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[1fr_1.45fr]">
-        <Card title="Needs you first">
-          <NeedsYou groups={groups} />
-          <dl className="mt-5 grid grid-cols-3 border-t border-gray-200 pt-4 text-center">
-            {[
-              { label: 'Late', n: d.overdue.length },
-              { label: 'Due today', n: d.dueToday.length },
-              { label: 'Ready', n: d.readyNotCollected.length },
-            ].map((s) => (
-              <div key={s.label} className="flex flex-col-reverse">
-                <dt className="text-sm text-gray-700">{s.label}</dt>
-                <dd className="font-display text-3xl text-gray-900">{s.n}</dd>
-              </div>
-            ))}
-          </dl>
+      <div className="grid gap-4 xl:grid-cols-3">
+        <JobColumn
+          title="Finish these first"
+          hint={`${d.overdue.length} late, ${d.dueToday.length} due today`}
+          count={finish.length}
+          look="bg-tape-400 text-brand-900"
+          rows={finish}
+          empty="Nothing is late or due today."
+        />
+        <JobColumn
+          title="Call to collect"
+          hint={
+            toCollect > 0 ? (
+              <>
+                Ready, <span className="font-semibold text-ember-light">{formatRs(toCollect)}</span> still to be paid
+              </>
+            ) : collect.length > 0 ? (
+              'Ready and paid'
+            ) : (
+              'Ready orders'
+            )
+          }
+          count={collect.length}
+          look="bg-brand-900 text-white"
+          rows={collect}
+          empty="No orders are waiting to be collected."
+        />
+        <JobColumn
+          title="Coming up"
+          hint={d.counts.comingUp > next.length ? `Next ${next.length} to finish` : 'Next orders to finish'}
+          count={d.counts.comingUp}
+          look="bg-brand-200 text-brand-900"
+          rows={next}
+          empty="No other orders in progress. New ones show here once they are booked."
+          action={
+            <Link href="/owner/board" className={buttonClass('secondary', 'sm')}>
+              Open board
+            </Link>
+          }
+        />
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-[1.55fr_1fr]">
+        <Card
+          title="Can I take new orders?"
+          className="flex min-w-0 flex-col"
+          actions={limit !== undefined && <p className="text-sm text-gray-700">Shop limit: {limit} pieces a day</p>}
+        >
+          <WeekChart days={d.load} today={d.today} />
         </Card>
 
-        <div className="grid min-w-0 gap-5">
-          <Card title="This week’s work" actions={limit !== undefined && <p className="text-sm text-gray-700">Shop limit: {limit} a day</p>}>
-            <WeekChart days={d.load} today={d.today} />
-          </Card>
-
-          <div className="grid items-start gap-5 sm:grid-cols-2">
-            <Card title="In progress" actions={<Link href="/owner/board" className={cardLink}>Open board</Link>}>
-              {d.inProgress.length === 0 ? (
-                <p className="text-sm text-gray-700">No orders on the table. New ones show here once they are booked.</p>
-              ) : (
-                <ul className="-my-2 space-y-1">
-                  {d.inProgress.map((o) => (
-                    <Progress key={o.id} order={o} />
-                  ))}
-                </ul>
-              )}
-            </Card>
-
-            <Card title="Karigars" actions={<Link href="/owner/karigars" className={cardLink}>See all</Link>}>
-              {team.length === 0 ? (
-                <p className="text-sm text-gray-700">No karigars yet. Add one to start handing out pieces.</p>
-              ) : (
-                <ul className="space-y-4">
-                  {team.slice(0, 5).map((k) => (
-                    <li key={k.id} className="flex items-center gap-3">
-                      <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-lilac text-sm font-semibold text-brand-800">
-                        {initials(k.name)}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate font-semibold text-gray-900">{k.name}</p>
-                        <p className="text-sm text-gray-700">
-                          {k.openPieces === 0 ? 'Free for work' : `${k.openPieces} open ${k.openPieces === 1 ? 'piece' : 'pieces'}`}
-                        </p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <div className="mt-5 border-t border-gray-200 pt-4">
-                <p className="text-sm text-gray-700">Earned by karigars this month</p>
-                <p className="font-display text-3xl text-gray-900">{formatRs(payouts.totals.amount)}</p>
-              </div>
-            </Card>
+        <Card
+          title="Karigars"
+          className="flex min-w-0 flex-col"
+          actions={
+            <Link href="/owner/karigars" className={buttonClass('secondary', 'sm')}>
+              See all
+            </Link>
+          }
+        >
+          {team.length === 0 ? (
+            <p className="text-sm text-gray-700">No karigars yet. Add one to start handing out pieces.</p>
+          ) : (
+            <ul className="-mt-2 divide-y divide-gray-100">
+              {team.slice(0, 5).map((k) => (
+                <li key={k.id} className="flex items-center gap-3 py-2 text-sm">
+                  <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-lilac text-xs font-semibold text-brand-800">
+                    {initials(k.name)}
+                  </span>
+                  <p className="min-w-0 flex-1 truncate font-semibold text-gray-900">{k.name}</p>
+                  <p className="text-gray-700">
+                    {k.openPieces === 0 ? 'Free for work' : `${k.openPieces} open ${k.openPieces === 1 ? 'piece' : 'pieces'}`}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="mt-auto pt-3">
+            <div className="flex items-center justify-between gap-3 rounded-2xl bg-apricot px-4 py-2">
+              <p className="text-sm text-tape-900">Earned by karigars this month</p>
+              <p className="font-display text-2xl text-gray-900">{formatRs(payouts.totals.amount)}</p>
+            </div>
           </div>
-        </div>
+        </Card>
       </div>
     </div>
   );
