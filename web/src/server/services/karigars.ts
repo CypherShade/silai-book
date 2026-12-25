@@ -2,7 +2,7 @@
 //
 // Karigar accounts (owner), giving pieces to karigars (owner), the karigar's
 // own work list, and the pay they earn when an order is delivered. Used by the /api/karigars Route Handlers and,
-// directly, by the owner Karigars page and the karigar "My pieces" page
+// directly, by the owner Karigars page and the karigar "My work" page
 // (Server Components).
 //
 // Karigars are rows in `users` with role = 'karigar'. They are never deleted,
@@ -22,6 +22,7 @@ import type {
   KarigarPiece,
   MeasurementLine,
   UpdateKarigarData,
+  UpdateProfileData,
 } from '@/lib/validators/karigar';
 import type { FieldDefinition } from '@/lib/validators/shop';
 
@@ -106,6 +107,12 @@ export async function updateKarigar(id: number, input: UpdateKarigarData): Promi
   return getKarigar(id);
 }
 
+/** A karigar changes their own name and phone. 401 if the owner switched the account off. */
+export async function updateOwnProfile(id: number, { name, phone }: UpdateProfileData): Promise<Karigar> {
+  if (!(await getKarigar(id)).isActive) throw AppError.unauthorized('Your account is no longer active');
+  return updateKarigar(id, { name, phone });
+}
+
 // ---------------------------------------------------------------------------
 // Assignment
 // ---------------------------------------------------------------------------
@@ -155,7 +162,7 @@ export async function assignKarigar(orderId: number, itemId: number, karigarId: 
 }
 
 // ---------------------------------------------------------------------------
-// "My pieces"
+// "My work"
 // ---------------------------------------------------------------------------
 
 /**
