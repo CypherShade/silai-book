@@ -22,14 +22,14 @@ export default function KarigarAccount({ name, editing, onEdit }: { name: string
   }
 
   return (
-    <div className="mx-4 space-y-2 border-t border-gray-300 py-4">
-      <p className="truncate px-1 font-semibold text-gray-900">{name}</p>
+    <div className="mx-4 space-y-2 border-t border-gray-300 py-3">
+      <p className="truncate px-1 text-sm font-semibold text-gray-900">{name}</p>
       <div className="grid grid-cols-2 gap-2">
-        <Button variant="secondary" aria-pressed={editing} className={editing ? 'border-brand-500!' : ''} onClick={onEdit}>
+        <Button variant="secondary" size="sm" aria-pressed={editing} className={editing ? 'border-brand-500!' : ''} onClick={onEdit}>
           <Icon name="settings" className="size-4" />
           Edit profile
         </Button>
-        <Button variant="secondary" loading={busy} onClick={onLogout}>
+        <Button variant="secondary" size="sm" loading={busy} onClick={onLogout}>
           {!busy && <Icon name="logout" className="size-4" />}
           Log out
         </Button>

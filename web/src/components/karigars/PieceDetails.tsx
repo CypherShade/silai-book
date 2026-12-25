@@ -28,26 +28,26 @@ export default function PieceDetails({ piece, today }: { piece: KarigarPiece; to
 
   return (
     <article className="overflow-hidden rounded-3xl bg-white">
-      <header className={`flex flex-wrap items-center gap-4 p-4 sm:px-8 sm:py-5 ${look.band}`}>
-        <GarmentIcon garment={piece.garmentName} className="size-16 bg-white! sm:size-20" />
+      <header className={`flex flex-wrap items-center gap-3 p-4 sm:px-6 ${look.band}`}>
+        <GarmentIcon garment={piece.garmentName} className="size-14 bg-white!" />
         <div className="min-w-0 flex-1">
-          <h2 className="text-3xl leading-tight font-medium text-gray-900 sm:text-4xl">{piece.garmentName}</h2>
-          <p className="text-gray-800 sm:text-lg">
+          <h2 className="text-2xl leading-tight font-medium text-gray-900">{piece.garmentName}</h2>
+          <p className="text-sm text-gray-800">
             {piece.customerName}, {piece.orderNo}
           </p>
         </div>
-        <p className={`rounded-2xl px-5 py-2 text-center max-sm:w-full ${look.pill}`}>
-          <strong className="block text-xl leading-tight font-bold sm:text-2xl">{due.title}</strong>
+        <p className={`rounded-xl px-4 py-1.5 text-center text-xs max-sm:w-full ${look.pill}`}>
+          <strong className="block text-base leading-tight font-bold">{due.title}</strong>
           <span>{due.detail}</span>
         </p>
       </header>
 
-      <div className="space-y-6 p-4 sm:p-8 sm:pt-6">
+      <div className="space-y-5 p-4 sm:p-6 sm:pt-5">
         <PieceSteps status={piece.status} />
 
         {(piece.fabricNote || piece.orderNotes) && (
-          <div className="flex gap-3 rounded-2xl bg-tape-100 p-4 text-lg text-tape-900">
-            <Icon name="alert" className="size-7 text-tape-700" />
+          <div className="flex gap-2.5 rounded-xl bg-tape-100 p-3 text-sm text-tape-900">
+            <Icon name="alert" className="size-5 text-tape-700" />
             <div className="min-w-0 break-words whitespace-pre-line">
               <p className="font-bold">Read before you sew</p>
               {piece.fabricNote && <p>{piece.fabricNote}</p>}
@@ -57,19 +57,19 @@ export default function PieceDetails({ piece, today }: { piece: KarigarPiece; to
         )}
 
         {piece.measurements.length === 0 ? (
-          <p className="rounded-2xl bg-tape-100 p-4 text-lg font-semibold text-tape-900">No sizes yet. Ask the owner before cutting.</p>
+          <p className="rounded-xl bg-tape-100 p-3 text-sm font-semibold text-tape-900">No sizes yet. Ask the owner before cutting.</p>
         ) : (
           <section aria-labelledby="sizes">
-            <h3 id="sizes" className="mb-2 font-sans text-xl font-bold text-gray-900">
+            <h3 id="sizes" className="mb-2 font-sans text-base font-bold text-gray-900">
               Sizes {inches && <span className="font-normal text-gray-600">in inches</span>}
             </h3>
-            <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {piece.measurements.map((m) => (
-                <div key={m.label} className="rounded-2xl bg-gray-50 px-4 py-2.5">
-                  <dt className="text-lg text-gray-600 first-letter:uppercase">{m.label}</dt>
-                  <dd className="text-3xl leading-tight font-bold tabular-nums text-gray-900">
+                <div key={m.label} className="rounded-xl bg-gray-50 px-3 py-2">
+                  <dt className="text-sm text-gray-600 first-letter:uppercase">{m.label}</dt>
+                  <dd className="text-xl leading-tight font-bold tabular-nums text-gray-900">
                     {m.value}
-                    {!inches && <span className="text-lg font-normal"> {m.unit}</span>}
+                    {!inches && <span className="text-sm font-normal"> {m.unit}</span>}
                   </dd>
                 </div>
               ))}
@@ -79,7 +79,7 @@ export default function PieceDetails({ piece, today }: { piece: KarigarPiece; to
 
         {piece.photos.length > 0 && (
           <section aria-labelledby="photos">
-            <h3 id="photos" className="mb-2 font-sans text-xl font-bold text-gray-900">
+            <h3 id="photos" className="mb-2 font-sans text-base font-bold text-gray-900">
               Design photos
             </h3>
             <div className="flex flex-wrap gap-2">
@@ -91,14 +91,12 @@ export default function PieceDetails({ piece, today }: { piece: KarigarPiece; to
         )}
 
         {finished ? (
-          <p className="flex items-center justify-center gap-2 rounded-2xl bg-thread-100 p-4 text-center text-lg font-semibold text-thread-800">
-            <Icon name="check" className="size-6" />
+          <p className="flex items-center justify-center gap-2 rounded-xl bg-thread-100 p-3 text-center text-sm font-semibold text-thread-800">
+            <Icon name="check" className="size-5" />
             Your work is done. Waiting for the customer.
           </p>
         ) : (
-          <div className="[&>button]:h-16 [&>button]:text-xl">
-            <PieceActions orderId={piece.orderId} itemId={piece.id} status={piece.status} />
-          </div>
+          <PieceActions orderId={piece.orderId} itemId={piece.id} status={piece.status} />
         )}
       </div>
     </article>

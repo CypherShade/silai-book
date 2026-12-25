@@ -24,7 +24,7 @@ type Message = { ok: boolean; text: string } | null;
 function FormMessage({ message }: { message: Message }) {
   if (!message) return null;
   return (
-    <p role={message.ok ? 'status' : 'alert'} className={`font-semibold ${message.ok ? 'text-thread-700' : 'text-red-600'}`}>
+    <p role={message.ok ? 'status' : 'alert'} className={`text-sm font-semibold ${message.ok ? 'text-thread-700' : 'text-red-600'}`}>
       {message.text}
     </p>
   );
@@ -71,7 +71,7 @@ function DetailsForm({ profile }: { profile: KarigarProfile }) {
           error={errors.phone?.message}
           {...register('phone')}
         />
-        <Button type="submit" size="lg" loading={isSubmitting}>
+        <Button type="submit" loading={isSubmitting}>
           Save
         </Button>
         <FormMessage message={message} />
@@ -121,7 +121,7 @@ function PasswordForm() {
           error={errors.newPassword?.message}
           {...register('newPassword')}
         />
-        <Button type="submit" size="lg" loading={isSubmitting}>
+        <Button type="submit" loading={isSubmitting}>
           Change password
         </Button>
         <FormMessage message={message} />
@@ -133,7 +133,7 @@ function PasswordForm() {
 export default function ProfilePanel({ profile }: { profile: KarigarProfile }) {
   return (
     <div className="space-y-5">
-      <h2 className="text-4xl text-gray-900">My profile</h2>
+      <h2 className="text-3xl text-gray-900">My profile</h2>
       <div className="grid items-start gap-5 xl:grid-cols-2">
         <DetailsForm profile={profile} />
         <PasswordForm />
