@@ -9,9 +9,8 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import Button from '@/components/ui/Button';
-import Input from '@/components/ui/Input';
-import PasswordInput from '@/components/ui/PasswordInput';
+import css from '@/app/landing.module.css';
+import { AuthError, AuthField, AuthSubmit } from '@/components/auth/AuthForm';
 import { registerSchema, ROLE_HOME } from '@/lib/validators/auth';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { clearAuthError, register as registerUser } from '@/store/authSlice';
@@ -49,49 +48,47 @@ export default function RegisterPage() {
 
   return (
     <>
-      <h1 className="text-3xl font-semibold text-gray-900">Create your account</h1>
-      <p className="mt-1 mb-7 text-gray-600">See your orders and measurements from your phone.</p>
+      <h1 className={`${css.display} text-center text-5xl`}>Create account</h1>
+      <p className="mt-3 mb-9 text-center text-plum-800">
+        or{' '}
+        <Link href="/login" className="font-semibold text-plum-950 underline decoration-ember decoration-2 underline-offset-4">
+          log in
+        </Link>
+      </p>
 
-      <form onSubmit={onSubmit} noValidate className="space-y-5">
+      <form onSubmit={onSubmit} noValidate className="space-y-4">
         {error && (
-          <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">
-            {error}
-          </p>
+          <AuthError>{error}</AuthError>
         )}
-        <Input label="Full name" autoComplete="name" error={errors.name?.message} {...register('name')} />
-        <Input
+        <AuthField label="Full name" autoComplete="name" error={errors.name?.message} {...register('name')} />
+        <AuthField
           label="Phone number"
           type="tel"
           inputMode="tel"
           autoComplete="tel"
-          placeholder="03001234567"
+          hint="Like 03001234567"
           error={errors.phone?.message}
           {...register('phone')}
         />
-        <PasswordInput
+        <AuthField
           label="Password"
+          type="password"
           autoComplete="new-password"
           hint="At least 8 characters"
           error={errors.password?.message}
           {...register('password')}
         />
-        <PasswordInput
+        <AuthField
           label="Confirm password"
+          type="password"
           autoComplete="new-password"
           error={errors.confirmPassword?.message}
           {...register('confirmPassword')}
         />
-        <Button type="submit" size="lg" fullWidth loading={isSubmitting}>
+        <AuthSubmit loading={isSubmitting}>
           Create account
-        </Button>
+        </AuthSubmit>
       </form>
-
-      <p className="mt-7 text-sm text-gray-600">
-        Already registered?{' '}
-        <Link href="/login" className="font-medium text-brand-700 hover:underline">
-          Log in
-        </Link>
-      </p>
     </>
   );
 }

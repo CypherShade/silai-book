@@ -14,7 +14,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
 
   return (
     <main className="mx-auto flex min-h-[60dvh] max-w-md flex-col items-center justify-center px-6 text-center">
-      <h1 className="text-3xl font-semibold text-gray-900">Something went wrong</h1>
+      <h1 className="text-4xl text-gray-900">Something went wrong</h1>
       <p className="mt-2 text-gray-600">Please try again. If it keeps happening, tell the shop owner.</p>
       {error.digest && <p className="mt-2 font-mono text-xs text-gray-400">Ref: {error.digest}</p>}
       <div className="mt-6 flex gap-3">

@@ -36,19 +36,19 @@ function isLate(order: OrderListItem, today: string): boolean {
 
 export default function OrderCard({ order, karigars, today, savingItemId, arrived = false, onMove, onAssign }: OrderCardProps) {
   return (
-    <article aria-label={`Order ${order.orderNo}`} className={`rounded-xl border bg-white p-3 ${isLate(order, today) ? 'border-red-300' : 'border-gray-200'} ${arrived ? 'animate-settle' : ''}`}>
+    <article aria-label={`Order ${order.orderNo}`} className={`rounded-2xl p-3 ${isLate(order, today) ? 'bg-blush' : 'bg-white'} ${arrived ? 'animate-settle' : ''}`}>
       <div className="flex items-baseline justify-between gap-2">
         <Link href={`/owner/orders/${order.id}`} className="truncate font-semibold text-gray-900 hover:text-brand-600 hover:underline">
           {order.customer.name}
         </Link>
         {order.balance > 0 && <span className="shrink-0 text-xs font-semibold tabular-nums text-tape-700">{formatRs(order.balance)} due</span>}
       </div>
-      <p className={`text-xs ${isLate(order, today) ? 'font-medium text-red-700' : 'text-gray-600'}`}>
+      <p className={`text-xs ${isLate(order, today) ? 'font-semibold text-red-900' : 'text-gray-600'}`}>
         {order.orderNo}, {isLate(order, today) ? 'late, was due ' : 'due '}
         {formatDate(order.dueDate)}
       </p>
 
-      <ul className="mt-3 space-y-4 border-t border-gray-100 pt-3">
+      <ul className="mt-3 space-y-4 border-t border-brand-900/10 pt-3">
         {order.items.map((item) => {
           const saving = savingItemId === item.id;
           return (

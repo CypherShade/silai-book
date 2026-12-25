@@ -55,10 +55,10 @@ export default async function OwnerCustomerDetailPage({ params }: { params: Prom
 
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-semibold text-gray-900">
+          <h1 className="text-4xl text-gray-900">
             {c.name}
             {c.isWalkIn && (
-              <span className="ml-2 align-middle rounded-full bg-gray-100 px-2 py-0.5 text-xs font-normal text-gray-600">
+              <span className="ml-2 align-middle rounded-full bg-gray-100 px-2.5 font-sans tracking-normal py-0.5 text-xs font-normal text-gray-600">
                 Walk-in
               </span>
             )}

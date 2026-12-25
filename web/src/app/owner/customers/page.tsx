@@ -23,7 +23,7 @@ export default async function OwnerCustomersPage({ searchParams }: { searchParam
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <h1 className="text-3xl font-semibold text-gray-900">Customers</h1>
+      <h1 className="text-4xl text-gray-900">Customers</h1>
 
       <Card title={q ? `Results for “${q}”` : 'Newest customers'}>
         <div className="mb-4">
@@ -51,7 +51,7 @@ export default async function OwnerCustomersPage({ searchParams }: { searchParam
                         {c.name}
                       </Link>
                       {c.isWalkIn && (
-                        <span className="ml-2 rounded-md bg-gray-100 px-2 py-0.5 text-xs text-gray-700">Walk-in</span>
+                        <span className="ml-2 rounded-full bg-gray-100 px-2.5 font-sans tracking-normal py-0.5 text-xs text-gray-700">Walk-in</span>
                       )}
                       {/* Phones: the phone column is hidden, so it goes under the name */}
                       <span className="mt-0.5 block text-xs tabular-nums text-gray-600 sm:hidden">{c.phone}</span>

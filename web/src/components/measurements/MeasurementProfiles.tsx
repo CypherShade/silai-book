@@ -111,12 +111,12 @@ export default function MeasurementProfiles({ customerId, profiles, garmentTypes
           const history = historyOf(p);
           const editing = mode && mode.kind !== 'new' && mode.profile.id === p.id ? mode : null;
           return (
-            <li key={p.id} className="rounded-2xl border border-gray-200 p-4" data-profile-id={p.id}>
+            <li key={p.id} className="rounded-2xl bg-gray-50 p-4 sm:p-5" data-profile-id={p.id}>
               <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
                 <div className="flex items-center gap-3">
                   <GarmentIcon garment={p.garmentCode} />
                   <div>
-                    <h3 className="text-lg leading-tight font-semibold text-gray-900">
+                    <h3 className="text-lg leading-tight font-medium text-gray-900">
                       {p.garmentName} <span className="font-normal text-gray-600">for {p.label}</span>
                     </h3>
                     <p className="text-sm text-gray-600">Taken {takenOn(p.takenAt)}</p>

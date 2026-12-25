@@ -64,7 +64,7 @@ export default async function OwnerOrderDetailPage({ params }: { params: Promise
 
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-3xl font-semibold text-gray-900">
+          <h1 className="flex items-center gap-2 text-4xl text-gray-900">
             {order.orderNo} <StatusBadge status={order.status} />
           </h1>
           <p className="text-sm text-gray-600">
@@ -94,7 +94,7 @@ export default async function OwnerOrderDetailPage({ params }: { params: Promise
       </header>
 
       {order.status !== 'cancelled' && (
-        <section aria-label="Progress" className="rounded-2xl border border-gray-200 bg-white px-2 pt-5 pb-4 sm:px-5">
+        <section aria-label="Progress" className="rounded-3xl bg-white px-2 pt-5 pb-4 sm:px-5">
           <OrderSeam status={order.status} />
         </section>
       )}

@@ -20,19 +20,19 @@ import type { KarigarPiece } from '@/lib/validators/karigar';
 export const metadata: Metadata = { title: 'My pieces' };
 
 function DueDate({ date, today }: { date: string; today: string }) {
-  if (date < today) return <span className="font-semibold text-red-700">Late: was due {formatDate(date)}</span>;
-  if (date === today) return <span className="font-semibold text-tape-700">Due today</span>;
+  if (date < today) return <span className="font-semibold text-red-900">Late: was due {formatDate(date)}</span>;
+  if (date === today) return <span className="font-semibold text-tape-800">Due today</span>;
   return <span className="text-gray-600">Due {formatDate(date)}</span>;
 }
 
 function PieceCard({ piece, today }: { piece: KarigarPiece; today: string }) {
   return (
-    <li className="space-y-3 rounded-2xl border border-gray-200 bg-white p-4">
-      <div className="flex items-start justify-between gap-3">
+    <li className="space-y-4 rounded-3xl bg-white p-4 sm:p-5">
+      <div className={`-mx-1 -mt-1 flex items-start justify-between gap-3 rounded-2xl p-3 ${piece.dueDate < today ? 'bg-blush' : piece.dueDate === today ? 'bg-apricot' : 'bg-gray-50'}`}>
         <div className="flex gap-3">
           <GarmentIcon garment={piece.garmentName} className="size-14" />
           <div>
-            <h3 className="text-xl leading-tight font-semibold text-gray-900">{piece.garmentName}</h3>
+            <h3 className="text-xl leading-tight font-medium text-gray-900">{piece.garmentName}</h3>
             <p className="text-sm text-gray-600">
               {piece.customerName}, {piece.orderNo}
             </p>
@@ -88,10 +88,10 @@ export default async function KarigarPiecesPage() {
 
   return (
     <div className="mx-auto max-w-xl space-y-6">
-      <h1 className="text-3xl font-semibold text-gray-900">My pieces</h1>
+      <h1 className="text-4xl text-gray-900">My pieces</h1>
 
       <section aria-labelledby="todo" className="space-y-3">
-        <h2 id="todo" className="text-xl font-semibold text-gray-900">
+        <h2 id="todo" className="text-xl font-medium text-gray-900">
           To do ({todo.length})
         </h2>
         {todo.length === 0 ? (
@@ -109,10 +109,10 @@ export default async function KarigarPiecesPage() {
 
       {finished.length > 0 && (
         <section aria-labelledby="finished" className="space-y-3">
-          <h2 id="finished" className="text-xl font-semibold text-gray-900">
+          <h2 id="finished" className="text-xl font-medium text-gray-900">
             Finished, waiting for the customer ({finished.length})
           </h2>
-          <ul className="divide-y divide-gray-100 rounded-2xl border border-gray-200 bg-white px-4">
+          <ul className="divide-y divide-gray-100 rounded-3xl bg-white px-4">
             {finished.map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                 <span className="text-gray-800">

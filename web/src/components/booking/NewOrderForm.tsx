@@ -198,13 +198,13 @@ export default function NewOrderForm({ garmentTypes, today, initialCapacity, ini
   return (
     <form onSubmit={onSubmit} noValidate aria-label="New order" className="space-y-6">
       {/* 1. Customer */}
-      <section className="rounded-2xl border border-gray-200 bg-white p-5">
-        <h2 className="mb-3 text-xl font-semibold text-gray-900">1. Customer</h2>
+      <section className="rounded-3xl bg-white p-5">
+        <h2 className="mb-3 text-xl font-medium text-gray-900">1. Customer</h2>
         {customer ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-gray-900" data-testid="picked-customer">
               <strong className="block text-lg">{customer.name}</strong> {customer.phone}
-              {customer.isWalkIn && <span className="ml-2 rounded-md bg-gray-100 px-2 py-0.5 text-xs text-gray-700">Walk-in</span>}
+              {customer.isWalkIn && <span className="ml-2 rounded-full bg-gray-100 px-2.5 font-sans tracking-normal py-0.5 text-xs text-gray-700">Walk-in</span>}
             </p>
             <Button
               size="sm"
@@ -236,9 +236,9 @@ export default function NewOrderForm({ garmentTypes, today, initialCapacity, ini
       </section>
 
       {/* 2. Pieces */}
-      <section className="rounded-2xl border border-gray-200 bg-white p-5">
+      <section className="rounded-3xl bg-white p-5">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-xl font-semibold text-gray-900">
+          <h2 className="text-xl font-medium text-gray-900">
             2. Pieces <span className="font-normal text-gray-600">({fields.length})</span>
           </h2>
           <Button size="sm" variant="secondary" onClick={() => append(blankItem())} disabled={fields.length >= 20}>
@@ -340,8 +340,8 @@ export default function NewOrderForm({ garmentTypes, today, initialCapacity, ini
       </section>
 
       {/* 3. Due date */}
-      <section className="rounded-2xl border border-gray-200 bg-white p-5">
-        <h2 className="mb-1 text-xl font-semibold text-gray-900">3. Due date</h2>
+      <section className="rounded-3xl bg-white p-5">
+        <h2 className="mb-1 text-xl font-medium text-gray-900">3. Due date</h2>
         <p className="mb-3 text-sm text-gray-600">
           Numbers are pieces the shop can still take for that day. This order needs {pieces} {pieces === 1 ? 'piece' : 'pieces'}.
         </p>
@@ -366,8 +366,8 @@ export default function NewOrderForm({ garmentTypes, today, initialCapacity, ini
       </section>
 
       {/* 4. Payment */}
-      <section className="rounded-2xl border border-gray-200 bg-white p-5">
-        <h2 className="mb-3 text-xl font-semibold text-gray-900">4. Advance and notes</h2>
+      <section className="rounded-3xl bg-white p-5">
+        <h2 className="mb-3 text-xl font-medium text-gray-900">4. Advance and notes</h2>
         <div className="grid gap-4 sm:grid-cols-3">
           <Input
             label="Advance (Rs)"
@@ -501,7 +501,7 @@ function CustomerPicker({ onPick }: { onPick: (c: Customer) => void }) {
 
 function BookedPanel({ order, replayed, onAnother }: { order: BookedOrder; replayed: boolean; onAnother: () => void }) {
   return (
-    <section className="space-y-4 rounded-2xl border border-gray-200 bg-white p-6" aria-live="polite">
+    <section className="space-y-4 rounded-3xl bg-white p-6" aria-live="polite">
       {/* A tick sewn in thread, like the one on the logo */}
       <svg viewBox="0 0 72 56" className="h-16 w-auto" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <mask id="booked-tick" maskUnits="userSpaceOnUse" x="0" y="0" width="72" height="56">
@@ -511,7 +511,7 @@ function BookedPanel({ order, replayed, onAnother }: { order: BookedOrder; repla
       </svg>
       <div>
         <p className="font-semibold text-thread-700">{replayed ? 'Already booked (same request sent again)' : 'Order booked'}</p>
-        <h2 className="text-4xl font-semibold text-gray-900" data-testid="order-no">{order.orderNo}</h2>
+        <h2 className="text-4xl font-medium text-gray-900" data-testid="order-no">{order.orderNo}</h2>
         <p className="text-sm text-gray-700">
           {order.customer.name}, {order.customer.phone}, due {formatDate(order.dueDate)}
         </p>

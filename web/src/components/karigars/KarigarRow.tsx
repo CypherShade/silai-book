@@ -38,7 +38,7 @@ export default function KarigarRow({ karigar }: { karigar: Karigar }) {
           <p className="font-medium text-gray-900">
             {karigar.name}
             {!karigar.isActive && (
-              <span className="ml-2 rounded-md bg-gray-100 px-2 py-0.5 text-xs font-normal text-gray-600">Switched off</span>
+              <span className="ml-2 rounded-full bg-gray-100 px-2.5 font-sans tracking-normal py-0.5 text-xs font-normal text-gray-600">Switched off</span>
             )}
           </p>
           <p className="text-sm text-gray-600">

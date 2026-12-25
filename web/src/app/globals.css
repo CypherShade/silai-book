@@ -1,8 +1,8 @@
 /* Global styles: Tailwind CSS v4 [A]
  *
- * Colours come from the logo: ink indigo (brand), measuring-tape marigold
- * (tape: needs attention) and teal thread (thread: progress, done, paid).
- * The gray scale is tinted with the same indigo.
+ * One theme for every page: plum (brand) for text and structure, the orange of
+ * the hero's cloth (tape) for actions and attention, sage (thread) for done and
+ * paid, warm grays on linen. Playfair for headings, Hanken Grotesk to read.
  */
 @import "tailwindcss";
 /* Without this, every line written to logs/ makes the dev server in Docker rebuild the site. */
@@ -10,55 +10,69 @@
 
 @theme inline {
   --font-sans: var(--font-hanken), system-ui, sans-serif;
-  --font-display: var(--font-gabarito), system-ui, sans-serif;
+  --font-display: var(--font-playfair), Georgia, serif;
 }
 
 @theme {
-  --color-page: #f5f4fa;
+  --color-page: #f8f3ed;
 
-  --color-brand-50: #f1eff9;
-  --color-brand-100: #e4e0f2;
-  --color-brand-200: #cbc4e4;
-  --color-brand-300: #a9a0cf;
-  --color-brand-400: #7f73b3;
-  --color-brand-500: #5d4f99;
-  --color-brand-600: #463a85;
-  --color-brand-700: #352a6b;
-  --color-brand-800: #2a2157;
-  --color-brand-900: #231b4d;
+  /* The big surfaces: plum wall, orange cloth, linen, and the dashboard's card tints */
+  --color-blush: #f9d3c8;
+  --color-apricot: #fddcb9;
+  --color-lilac: #e2d8ea;
+  --color-plum: #6a5876;
+  --color-plum-800: #4f4159;
+  --color-plum-950: #2a2033;
+  --color-ember: #f07f2d;
+  --color-ember-light: #f89a52;
+  --color-linen: #ebe4dc;
+  --color-linen-light: #f8f3ed;
+  --color-peach: #fde3cb;
+  --color-peach-light: #fff4ea;
 
-  --color-tape-50: #fff8ea;
-  --color-tape-100: #fff1d6;
-  --color-tape-200: #ffe0a8;
-  --color-tape-300: #facb72;
-  --color-tape-400: #f2a92f;
-  --color-tape-500: #d98e14;
-  --color-tape-600: #b06f0b;
-  --color-tape-700: #86540a;
-  --color-tape-800: #6a4208;
-  --color-tape-900: #4a2e06;
+  --color-brand-50: #f4eff6;
+  --color-brand-100: #e6deec;
+  --color-brand-200: #d0c3da;
+  --color-brand-300: #b3a1c1;
+  --color-brand-400: #917da1;
+  --color-brand-500: #6a5876;
+  --color-brand-600: #5c4b68;
+  --color-brand-700: #4f4159;
+  --color-brand-800: #3b3045;
+  --color-brand-900: #2a2033;
 
-  --color-thread-50: #e9f7f5;
-  --color-thread-100: #d0efeb;
-  --color-thread-200: #a3dfd7;
-  --color-thread-300: #6cc8bd;
-  --color-thread-400: #2aa596;
-  --color-thread-500: #1f8e81;
-  --color-thread-600: #18756a;
-  --color-thread-700: #145f57;
-  --color-thread-800: #124c46;
-  --color-thread-900: #0e3b37;
+  --color-tape-50: #fff4ea;
+  --color-tape-100: #fee6cf;
+  --color-tape-200: #fbcfa0;
+  --color-tape-300: #f7b274;
+  --color-tape-400: #f07f2d;
+  --color-tape-500: #d9681a;
+  --color-tape-600: #b35212;
+  --color-tape-700: #8a3f0d;
+  --color-tape-800: #6b320c;
+  --color-tape-900: #4a230a;
 
-  --color-gray-50: #f8f7fc;
-  --color-gray-100: #efecf7;
-  --color-gray-200: #e2def0;
-  --color-gray-300: #c9c3de;
-  --color-gray-400: #7a7396;
-  --color-gray-500: #6b6488;
-  --color-gray-600: #5b547c;
-  --color-gray-700: #463f68;
-  --color-gray-800: #332b57;
-  --color-gray-900: #231b4d;
+  --color-thread-50: #eef4ea;
+  --color-thread-100: #dcead4;
+  --color-thread-200: #bdd5b0;
+  --color-thread-300: #97ba86;
+  --color-thread-400: #6f9a5c;
+  --color-thread-500: #557f43;
+  --color-thread-600: #446836;
+  --color-thread-700: #38562d;
+  --color-thread-800: #2e4626;
+  --color-thread-900: #243820;
+
+  --color-gray-50: #f8f3ed;
+  --color-gray-100: #f1eae3;
+  --color-gray-200: #e6ddd4;
+  --color-gray-300: #cfc3b8;
+  --color-gray-400: #7a6f7c;
+  --color-gray-500: #6d6273;
+  --color-gray-600: #5d5165;
+  --color-gray-700: #4f4159;
+  --color-gray-800: #3b3045;
+  --color-gray-900: #2a2033;
 
   --ease-sew: cubic-bezier(0.6, 0, 0.2, 1);
 
@@ -93,7 +107,7 @@
 
 html {
   color-scheme: light;
-  accent-color: var(--color-brand-700);
+  accent-color: var(--color-tape-400);
 }
 
 body {
@@ -105,6 +119,12 @@ body {
     font-family: var(--font-display);
     text-wrap: balance;
   }
+  h1, h2, h3, .font-display {
+    /* A little narrower, and lining figures: Playfair's own dip below the line. */
+    font-variation-settings: 'wdth' 90;
+    font-variant-numeric: lining-nums;
+    letter-spacing: -0.01em;
+  }
   button:not(:disabled), select:not(:disabled), summary { cursor: pointer; }
   :focus-visible { outline: 2px solid var(--color-brand-600); outline-offset: 2px; }
 }
@@ -115,31 +135,9 @@ body {
   background: repeating-linear-gradient(90deg, currentColor 0 8px, transparent 8px 13px);
 }
 
-/* Measuring-tape marks along the top edge. */
-@utility tape-marks {
-  background-image:
-    repeating-linear-gradient(90deg, transparent 0 38px, var(--tape-mark) 38px 40px),
-    repeating-linear-gradient(90deg, transparent 0 8px, var(--tape-mark) 8px 10px);
-  background-size: 100% 60%, 100% 35%;
-  background-repeat: no-repeat;
-}
-
-/* The kurta on the landing and login pages: the needle follows the seam. */
-.sew-seam {
-  stroke-dasharray: 1;
-  animation: draw 5s var(--ease-sew) 0.3s both;
-}
-.sew-needle {
-  offset-rotate: auto;
-  /* The needle leaves when the seam is closed. */
-  animation: sew-needle 5s var(--ease-sew) 0.3s both, needle-out 0.4s ease-in 5.3s forwards;
-}
-@keyframes sew-needle {
-  from { offset-distance: 0%; }
-  to { offset-distance: 100%; }
-}
-@keyframes needle-out {
-  to { opacity: 0; }
+/* Login and register fill the window from the lg breakpoint up, so the document itself never scrolls. */
+@media (width >= 64rem) {
+  html:has(.auth-page) { overflow: hidden; }
 }
 
 @media (prefers-reduced-motion: reduce) {

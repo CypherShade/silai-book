@@ -92,7 +92,7 @@ vi.mock('@/server/services/booking', () => ({
 import { POST as uploadRoute } from '@/app/api/orders/[id]/items/[itemId]/photos/route';
 import { DELETE as deleteRoute } from '@/app/api/photos/[id]/route';
 import { GET as slipRoute } from '@/app/api/orders/[id]/slip/route';
-import { printable, statusUrl } from '@/server/services/pdf';
+import { printable, splitShopName, statusUrl } from '@/server/services/pdf';
 import { resetRateLimits } from '@/server/http/rateLimit';
 import { SESSION_COOKIE, signSession } from '@/server/auth/jwt';
 import type { SessionUser } from '@/lib/validators/auth';
@@ -233,6 +233,12 @@ describe('GET /api/orders/:id/slip', () => {
 
   it('the QR code opens the status page with the secret token only', () => {
     expect(statusUrl('3f0c8a52-6b1d-4c7e-9a34-5d2e8f7b1c60')).toBe('http://localhost:4002/s?t=3f0c8a52-6b1d-4c7e-9a34-5d2e8f7b1c60');
+  });
+
+  it('sets the shop name on two lines, keeping a very short first word with the next', () => {
+    expect(splitShopName('Rafiq Tailors')).toEqual(['RAFIQ', 'TAILORS']);
+    expect(splitShopName('Al Madina Tailors')).toEqual(['AL MADINA', 'TAILORS']);
+    expect(splitShopName('Darzi')).toEqual(['DARZI', '']);
   });
 
   it('replaces letters the PDF font does not have', () => {

@@ -20,7 +20,7 @@ export default async function OwnerBoardPage({ searchParams }: { searchParams: P
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-semibold text-gray-900">Board</h1>
+      <h1 className="text-4xl text-gray-900">Board</h1>
       <OrdersBoard key={column} karigars={karigars} today={shopToday()} initialStatus={column} />
     </div>
   );

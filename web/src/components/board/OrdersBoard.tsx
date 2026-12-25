@@ -60,7 +60,7 @@ export default function OrdersBoard({ karigars, today, initialStatus = '' }: Ord
       </div>
       <div
         id="board-filters"
-        className={`${showFilters ? 'grid' : 'hidden'} gap-3 rounded-2xl border border-gray-200 bg-white p-4 sm:grid sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto] lg:items-end`}
+        className={`${showFilters ? 'grid' : 'hidden'} gap-3 rounded-3xl bg-white p-4 sm:grid sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto] lg:items-end`}
       >
         <Input
           label="Search"
@@ -135,10 +135,10 @@ export default function OrdersBoard({ karigars, today, initialStatus = '' }: Ord
           {COLUMNS.filter((c) => column === '' || c === column).map((c) => {
             const inColumn = orders.filter((o) => o.status === c);
             return (
-              <section key={c} aria-label={statusLabel(c)} className="w-[82vw] max-w-72 shrink-0 snap-start rounded-2xl bg-gray-100 p-3 md:w-68">
-                <h2 className="mb-3 flex items-center justify-between px-1 font-semibold text-gray-900">
+              <section key={c} aria-label={statusLabel(c)} className="w-[82vw] max-w-72 shrink-0 snap-start rounded-3xl bg-gray-100 p-3 md:w-68">
+                <h2 className="mb-3 flex items-center justify-between px-1 font-medium text-gray-900">
                   {statusLabel(c)}
-                  <span className="rounded-md bg-white px-2 text-sm tabular-nums text-gray-700">{inColumn.length}</span>
+                  <span className="rounded-full bg-white px-2.5 font-sans text-sm tabular-nums text-gray-700">{inColumn.length}</span>
                 </h2>
                 <div className="space-y-3">
                   {inColumn.map((o) => (

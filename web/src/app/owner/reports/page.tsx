@@ -129,7 +129,7 @@ export default async function OwnerReportsPage({ searchParams }: { searchParams:
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <header>
-        <h1 className="text-3xl font-semibold text-gray-900">Reports</h1>
+        <h1 className="text-4xl text-gray-900">Reports</h1>
         <p className="text-sm text-gray-600">{formatDate(today)}</p>
       </header>
 

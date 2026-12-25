@@ -7,6 +7,7 @@
 //   dueToday          due today and not ready yet (still to finish today)
 //   overdue           past the due date and not ready yet
 //   readyNotCollected ready, waiting for the customer (with balance due)
+//   inProgress        the next orders to finish, soonest due first
 //   load              the next 7 days: pieces booked vs capacity, closed days
 //
 // "Today" is Asia/Karachi (SQL_TODAY), not Neon's UTC.
@@ -16,6 +17,7 @@ import { db, SHOP_TIME_ZONE, SQL_TODAY } from '@/server/db';
 
 const IN_PROGRESS = `('booked', 'cutting', 'stitching', 'alteration_requested')`;
 const LIST_LIMIT = 50;
+const IN_PROGRESS_LIMIT = 6;
 
 export interface DashboardOrder {
   id: number;
@@ -25,6 +27,8 @@ export interface DashboardOrder {
   dueDate: string;
   status: string;
   pieces: number;
+  /** "Kurta, 2 × Ladies' Suit" */
+  garments: string;
   total: number;
   paid: number;
   balance: number;
@@ -57,6 +61,7 @@ export interface Dashboard {
   dueToday: DashboardOrder[];
   overdue: DashboardOrder[];
   readyNotCollected: DashboardOrder[];
+  inProgress: DashboardOrder[];
   load: DayLoad[];
 }
 
@@ -68,6 +73,7 @@ interface OrderRow {
   due_date: string;
   status: string;
   pieces: number;
+  garments: string | null;
   total: number;
   paid: number;
   days_late: number;
@@ -83,6 +89,7 @@ function toOrder(r: OrderRow): DashboardOrder {
     dueDate: r.due_date,
     status: r.status,
     pieces: r.pieces,
+    garments: r.garments ?? '',
     total: r.total,
     paid: r.paid,
     balance: Math.max(0, r.total - r.paid),
@@ -92,11 +99,16 @@ function toOrder(r: OrderRow): DashboardOrder {
 }
 
 /** Orders matching `where` (a constant SQL fragment, never user input). */
-async function listOrders(where: string, orderBy: string): Promise<DashboardOrder[]> {
+async function listOrders(where: string, orderBy: string, limit = LIST_LIMIT): Promise<DashboardOrder[]> {
   const { rows } = await db.query<OrderRow>(
     `SELECT o.id, o.order_no, u.name AS customer_name, u.phone AS customer_phone,
             o.due_date, o.status, o.total,
             (SELECT count(*) FROM order_items oi WHERE oi.order_id = o.id) AS pieces,
+            (SELECT string_agg(CASE WHEN g.n > 1 THEN g.n || ' × ' || g.name ELSE g.name END, ', ' ORDER BY g.first)
+               FROM (SELECT gt.name, count(*) AS n, min(oi.id) AS first
+                       FROM order_items oi JOIN garment_types gt ON gt.code = oi.garment_code
+                      WHERE oi.order_id = o.id
+                      GROUP BY gt.name) g) AS garments,
             COALESCE((SELECT sum(p.amount) FROM payments p WHERE p.order_id = o.id), 0) AS paid,
             GREATEST(0, ${SQL_TODAY} - o.due_date) AS days_late,
             (SELECT ${SQL_TODAY} - (max(oi.ready_at) AT TIME ZONE '${SHOP_TIME_ZONE}')::date
@@ -105,7 +117,7 @@ async function listOrders(where: string, orderBy: string): Promise<DashboardOrde
        JOIN users u ON u.id = o.customer_id
       WHERE ${where}
       ORDER BY ${orderBy}
-      LIMIT ${LIST_LIMIT}`,
+      LIMIT ${limit}`,
   );
   return rows.map(toOrder);
 }
@@ -162,13 +174,14 @@ async function getLoad(days: number): Promise<DayLoad[]> {
 }
 
 export async function getDashboard(): Promise<Dashboard> {
-  const [todayRows, counts, dueToday, overdue, readyNotCollected, load] = await Promise.all([
+  const [todayRows, counts, dueToday, overdue, readyNotCollected, inProgress, load] = await Promise.all([
     db.query<{ today: string }>(`SELECT ${SQL_TODAY}::text AS today`),
     getCounts(),
     listOrders(`o.due_date = ${SQL_TODAY} AND o.status IN ${IN_PROGRESS}`, 'o.id'),
     listOrders(`o.due_date < ${SQL_TODAY} AND o.status IN ${IN_PROGRESS}`, 'o.due_date, o.id'),
     listOrders(`o.status = 'ready'`, 'o.due_date, o.id'),
+    listOrders(`o.status IN ${IN_PROGRESS}`, 'o.due_date, o.id', IN_PROGRESS_LIMIT),
     getLoad(7),
   ]);
-  return { today: todayRows.rows[0]!.today, counts, dueToday, overdue, readyNotCollected, load };
+  return { today: todayRows.rows[0]!.today, counts, dueToday, overdue, readyNotCollected, inProgress, load };
 }

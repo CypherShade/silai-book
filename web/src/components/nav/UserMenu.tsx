@@ -28,10 +28,10 @@ export default function UserMenu({ compact = false }: { compact?: boolean }) {
   if (!user) return null;
 
   return (
-    <div className={compact ? 'flex items-center gap-2' : 'space-y-3 border-t border-brand-600 pt-4'}>
+    <div className={compact ? 'flex items-center gap-2' : 'space-y-3 border-t border-gray-300 pt-4'}>
       <div className={compact ? 'hidden text-right sm:block' : 'min-w-0 px-1'}>
-        <p className={`truncate text-sm font-semibold ${compact ? 'text-gray-900' : 'text-white'}`}>{user.name}</p>
-        <p className={`text-xs ${compact ? 'text-gray-600' : 'text-brand-200'}`}>{ROLE_LABEL[user.role]}</p>
+        <p className="truncate text-sm font-semibold text-gray-900">{user.name}</p>
+        <p className="text-xs text-gray-600">{ROLE_LABEL[user.role]}</p>
       </div>
       <Button
         variant={compact ? 'ghost' : 'secondary'}

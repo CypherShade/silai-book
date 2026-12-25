@@ -14,22 +14,22 @@ type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
 type Size = 'sm' | 'md' | 'lg';
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-brand-700 text-white hover:bg-brand-600 focus-visible:outline-brand-600',
+  primary: 'bg-tape-400 text-brand-900 hover:bg-ember-light focus-visible:outline-brand-600',
   secondary: 'border border-gray-300 bg-white text-gray-900 hover:border-brand-400 hover:bg-brand-50 focus-visible:outline-brand-600',
   danger: 'bg-red-600 text-white hover:bg-red-700 focus-visible:outline-red-600',
   ghost: 'text-gray-700 hover:bg-brand-50 hover:text-brand-800 focus-visible:outline-brand-600',
 };
 
 const SIZES: Record<Size, string> = {
-  sm: 'h-9 px-3 text-sm',
-  md: 'h-11 px-4 text-sm',
+  sm: 'h-9 px-4 text-sm',
+  md: 'h-11 px-5 text-sm',
   lg: 'h-12 px-6 text-base',
 };
 
 /** The classes of a button, for links. */
 export function buttonClass(variant: Variant = 'primary', size: Size = 'md'): string {
   return [
-    'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl font-semibold transition-[background-color,border-color,transform] active:scale-[0.98]',
+    'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition-[background-color,border-color,transform] active:scale-[0.98]',
     'focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100',
     VARIANTS[variant],
     SIZES[size],

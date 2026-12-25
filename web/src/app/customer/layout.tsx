@@ -1,7 +1,8 @@
 // Customer nav [A]
 
 import type { ReactNode } from 'react';
-import Sidebar, { type NavLink } from '@/components/nav/Sidebar';
+import AppShell from '@/components/nav/AppShell';
+import type { NavLink } from '@/components/nav/Sidebar';
 import { requireSession } from '@/server/auth/session';
 
 const LINKS: NavLink[] = [
@@ -13,9 +14,8 @@ export default async function CustomerLayout({ children }: { children: ReactNode
   await requireSession(['customer']);
 
   return (
-    <div className="min-h-dvh md:flex">
-      <Sidebar title="Customer" links={LINKS} />
-      <main className="min-w-0 flex-1 px-4 pt-6 pb-28 md:p-8">{children}</main>
-    </div>
+    <AppShell title="Customer" links={LINKS}>
+      {children}
+    </AppShell>
   );
 }

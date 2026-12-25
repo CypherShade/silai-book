@@ -200,15 +200,14 @@ function layout({ title, body, nonce, shopName }) {
 <meta name="robots" content="noindex">
 <title>${escapeHtml(title)}</title>
 <style nonce="${nonce}">
-  :root { color-scheme: light dark; --ink: #231b4d; --accent: #352a6b; --thread: #2aa596; --muted: #5b547c; --line: #e2def0; --rest: #c9c3de; --card: #fff; --bg: #f5f4fa; --error: #b91c1c; }
-  @media (prefers-color-scheme: dark) { :root { --ink: #f1eff9; --accent: #cbc4e4; --thread: #6cc8bd; --muted: #b5aed0; --line: #463f68; --rest: #5d4f99; --card: #2a2157; --bg: #1a143b; --error: #fca5a5; } }
+  :root { color-scheme: light dark; --ink: #2a2033; --needle: #4f4159; --thread: #f07f2d; --muted: #4f4159; --line: #e6ddd4; --rest: #cfc3b8; --card: #fff; --bg: #f8f3ed; --error: #b91c1c; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #f8f3ed; --needle: #f8f3ed; --thread: #f89a52; --muted: #d0c3da; --line: #5c4b68; --rest: #7d6a8a; --card: #3b3045; --bg: #2a2033; --error: #fca5a5; } }
   * { box-sizing: border-box; }
   body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
   main { max-width: 480px; margin: 0 auto; padding: 24px 16px 40px; }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.2rem; margin: 0 0 20px; }
-  .brand svg { height: 32px; width: auto; flex: none; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 24px 20px; }
-  h1 { font-size: 1.6rem; line-height: 1.2; margin: 0 0 4px; }
+  .brand { font: 400 1.7rem/1.2 Georgia, serif; margin: 8px 0 22px; }
+  .card { background: var(--card); border-radius: 24px; padding: 26px 22px; }
+  h1 { font: 400 1.8rem/1.2 Georgia, serif; margin: 0 0 4px; }
   .muted { color: var(--muted); font-size: .95rem; margin: 0; }
   .state { font-size: 1.15rem; font-weight: 700; margin: 20px 0 0; }
   .state.cancelled { color: var(--error); }
@@ -218,7 +217,7 @@ function layout({ title, body, nonce, shopName }) {
   .sewn { background: repeating-linear-gradient(90deg, var(--thread) 0 8px, transparent 8px 13px); animation: sew 1.4s cubic-bezier(.6,0,.2,1) both; }
   .at-0 { width: 0; } .at-1 { width: 25%; } .at-2 { width: 50%; } .at-3 { width: 75%; } .at-4 { width: 100%; }
   .sewn svg { position: absolute; right: -24px; top: -10px; width: 30px; height: 24px; }
-  .needle { fill: var(--accent); } .eye { fill: var(--card); }
+  .needle { fill: var(--needle); } .eye { fill: var(--card); }
   @keyframes sew { from { width: 0; } }
   .step-names { display: grid; grid-template-columns: repeat(5, 1fr); text-align: center; font-size: .75rem; color: var(--muted); }
   .step-names .now { color: var(--ink); font-weight: 700; }
@@ -234,7 +233,7 @@ function layout({ title, body, nonce, shopName }) {
 </head>
 <body>
 <main>
-<p class="brand"><svg viewBox="0 0 48 40" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h17q4 0 4 4 0-4 4-4h17v27H28q-4 0-4 4 0-4-4-4H3Z" fill="#fff" stroke="#7f73b3" stroke-width="2.5"/><path d="M37 6h8v27h-8Z" fill="#f2a92f" stroke="#7f73b3" stroke-width="2.5"/><path d="M37.5 12h3.5M37.5 17h4.5M37.5 22h3.5M37.5 27h4.5" stroke="#352a6b" stroke-width="1.8"/><path d="M8 18q5-7 10-1t13-2" stroke="#2aa596" stroke-width="2.8"/><path d="M16 28 30 11" stroke="#352a6b" stroke-width="2.8"/></svg>${escapeHtml(shopName || 'SilaiBook')}</p>
+<p class="brand">${escapeHtml(shopName || 'SilaiBook')}</p>
 ${body}
 </main>
 </body>

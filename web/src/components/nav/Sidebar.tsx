@@ -26,7 +26,7 @@ function isActive(pathname: string, href: string, homeHref: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-const TAB = 'flex h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-medium transition-colors';
+const TAB = 'flex h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-xs font-medium transition-colors';
 
 export default function Sidebar({ title, links }: { title: string; links: NavLink[] }) {
   const pathname = usePathname();
@@ -66,7 +66,7 @@ export default function Sidebar({ title, links }: { title: string; links: NavLin
                   l.phone === 'main'
                     ? 'bg-tape-400 text-brand-900 active:bg-tape-300'
                     : active
-                      ? 'bg-brand-50 text-brand-700'
+                      ? 'bg-brand-900 text-page'
                       : 'text-gray-600'
                 }`}
               >
@@ -80,7 +80,7 @@ export default function Sidebar({ title, links }: { title: string; links: NavLin
               type="button"
               aria-haspopup="dialog"
               onClick={() => sheet.current?.showModal()}
-              className={`${TAB} ${moreActive ? 'bg-brand-50 text-brand-700' : 'text-gray-600'}`}
+              className={`${TAB} ${moreActive ? 'bg-brand-900 text-page' : 'text-gray-600'}`}
             >
               <Icon name="menu" />
               More
@@ -99,7 +99,7 @@ export default function Sidebar({ title, links }: { title: string; links: NavLin
         >
           <div className="space-y-1 p-4 pb-8">
             <div className="flex items-center justify-between pb-2">
-              <h2 className="px-3 text-lg font-semibold text-gray-900">More</h2>
+              <h2 className="px-3 text-lg font-medium text-gray-900">More</h2>
               <button
                 type="button"
                 aria-label="Close"
@@ -124,34 +124,35 @@ export default function Sidebar({ title, links }: { title: string; links: NavLin
         </dialog>
       )}
 
-      {/* Larger screens: the indigo book cover, with its stitched edge */}
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col bg-brand-800 md:flex [&_:focus-visible]:outline-tape-400">
-        <div className="absolute inset-y-4 right-1.5 border-r-2 border-dashed border-brand-500" aria-hidden="true" />
-        <div className="px-5 pt-6 pb-7">
-          <Link href={homeHref} aria-label="SilaiBook home">
-            <Logo onDark />
-          </Link>
-        </div>
-        <nav aria-label={`${title} navigation`} className="flex-1 space-y-1 overflow-y-auto px-3 pr-5">
-          {links.map((l) => {
-            const active = isActive(pathname, l.href, homeHref);
-            return (
-              <Link
-                key={l.href}
-                href={l.href}
-                aria-current={active ? 'page' : undefined}
-                className={`flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors ${
-                  active ? 'bg-white text-brand-800' : 'text-brand-100 hover:bg-brand-700 hover:text-white'
-                }`}
-              >
-                <Icon name={l.icon} />
-                {l.label}
-              </Link>
-            );
-          })}
-        </nav>
-        <div className="p-4 pr-6">
-          <UserMenu />
+      {/* Larger screens: the menu down the side of the panel */}
+      <aside className="hidden w-52 shrink-0 bg-gray-100 md:block">
+        <div className="sticky top-0 flex h-[calc(100dvh-2rem)] flex-col">
+          <div className="px-6 pt-8 pb-8">
+            <Link href={homeHref} aria-label="SilaiBook home">
+              <Logo />
+            </Link>
+          </div>
+          <nav aria-label={`${title} navigation`} className="flex-1 space-y-1 overflow-y-auto px-3">
+            {links.map((l) => {
+              const active = isActive(pathname, l.href, homeHref);
+              return (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex h-11 items-center gap-3 rounded-full px-4 text-sm font-medium transition-colors ${
+                    active ? 'bg-brand-900 text-page' : 'text-gray-700 hover:bg-brand-100 hover:text-brand-900'
+                  }`}
+                >
+                  <Icon name={l.icon} />
+                  {l.label}
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="p-4">
+            <UserMenu />
+          </div>
         </div>
       </aside>
     </>

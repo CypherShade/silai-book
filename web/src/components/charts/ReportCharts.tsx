@@ -26,14 +26,14 @@ import {
 import { formatRs } from '@/lib/format';
 import type { GarmentTurnaround, KarigarPayout, LoadDay, RevenueMonth } from '@/lib/validators/reports';
 
-// Indigo and marigold from the theme (checked for colour-blind separation), the
+// Violet and orange from the theme (checked for colour-blind separation), the
 // critical status red for full days, and neutral greys for capacity, grid and axes.
-const SERIES_1 = '#5d4f99';
-const SERIES_2 = '#d98e14';
-const STATUS_FULL = '#d03b3b';
-const REFERENCE = '#6b6488';
-const GRID = '#e2def0';
-const AXIS_TEXT = '#5b547c';
+const SERIES_1 = '#7a5496';
+const SERIES_2 = '#e0701f';
+const STATUS_FULL = '#b9391f';
+const REFERENCE = '#6d6273';
+const GRID = '#e6ddd4';
+const AXIS_TEXT = '#5d5165';
 
 /** The part of Recharts tooltip props these tooltips read. */
 type TipProps = { active?: boolean; payload?: ReadonlyArray<{ payload?: unknown }> };
@@ -123,7 +123,7 @@ export function LoadChart({ days }: { days: LoadDay[] }) {
             interval={Math.max(0, Math.ceil(days.length / 10) - 1)}
           />
           <YAxis allowDecimals={false} tick={axisTick} tickLine={false} axisLine={false} />
-          <Tooltip content={LoadTooltip} cursor={{ fill: '#f1eff9' }} />
+          <Tooltip content={LoadTooltip} cursor={{ fill: '#f4eff6' }} />
           <Legend formatter={legendText} iconSize={10} itemSorter={() => 0} />
           <Bar dataKey="booked" name="Pieces booked" legendType="square" fill={SERIES_1} radius={BAR_RADIUS_UP} maxBarSize={18}>
             {data.map((d) => (
@@ -174,7 +174,7 @@ export function RevenueChart({ months }: { months: RevenueMonth[] }) {
           <CartesianGrid vertical={false} stroke={GRID} />
           <XAxis dataKey="month" tickFormatter={monthLabel} tick={axisTick} tickLine={false} axisLine={{ stroke: GRID }} />
           <YAxis tickFormatter={shortRs} tick={axisTick} tickLine={false} axisLine={false} width={64} />
-          <Tooltip content={RevenueTooltip} cursor={{ fill: '#f1eff9' }} />
+          <Tooltip content={RevenueTooltip} cursor={{ fill: '#f4eff6' }} />
           <Legend formatter={legendText} iconSize={10} itemSorter={() => 0} />
           <Bar dataKey="received" name="Received" legendType="square" fill={SERIES_1} radius={BAR_RADIUS_UP} maxBarSize={28} />
           <Bar dataKey="booked" name="Orders booked" legendType="square" fill={SERIES_2} radius={BAR_RADIUS_UP} maxBarSize={28} />
@@ -212,7 +212,7 @@ export function PayoutsChart({ karigars }: { karigars: KarigarPayout[] }) {
           <CartesianGrid horizontal={false} stroke={GRID} />
           <XAxis type="number" tickFormatter={shortRs} tick={axisTick} tickLine={false} axisLine={false} />
           <YAxis type="category" dataKey="name" tick={axisTick} tickLine={false} axisLine={false} width={120} />
-          <Tooltip content={PayoutTooltip} cursor={{ fill: '#f1eff9' }} />
+          <Tooltip content={PayoutTooltip} cursor={{ fill: '#f4eff6' }} />
           <Bar dataKey="amount" name="Earned" legendType="square" fill={SERIES_1} radius={BAR_RADIUS_RIGHT} maxBarSize={18} />
         </BarChart>
       </ResponsiveContainer>
@@ -248,7 +248,7 @@ export function TurnaroundChart({ garments }: { garments: GarmentTurnaround[] })
           <CartesianGrid horizontal={false} stroke={GRID} />
           <XAxis type="number" allowDecimals={false} tick={axisTick} tickLine={false} axisLine={false} unit=" d" />
           <YAxis type="category" dataKey="garmentName" tick={axisTick} tickLine={false} axisLine={false} width={120} />
-          <Tooltip content={TurnaroundTooltip} cursor={{ fill: '#f1eff9' }} />
+          <Tooltip content={TurnaroundTooltip} cursor={{ fill: '#f4eff6' }} />
           <Bar dataKey="avgDaysToDeliver" name="Days to deliver" legendType="square" fill={SERIES_1} radius={BAR_RADIUS_RIGHT} maxBarSize={18} />
         </BarChart>
       </ResponsiveContainer>

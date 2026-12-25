@@ -251,7 +251,7 @@ export default function PaymentsPanel({ orderId, initialData, canRecord = true, 
 
           {showForm && (
             <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-4 border-t border-gray-200 pt-4">
-              <h3 className="mb-3 text-base font-semibold text-gray-900">Record payment</h3>
+              <h3 className="mb-3 text-base font-medium text-gray-900">Record payment</h3>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <Input

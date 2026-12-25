@@ -1,14 +1,14 @@
 // Root layout, wraps app in StoreProvider [A]
 
 import type { Metadata, Viewport } from 'next';
-import { Gabarito, Hanken_Grotesk } from 'next/font/google';
+import { Hanken_Grotesk } from 'next/font/google';
 import type { ReactNode } from 'react';
 import StoreProvider from '@/store/StoreProvider';
 import { getSession } from '@/server/auth/session';
+import { playfair } from './fonts';
 import './globals.css';
 
 // next/font downloads these at build time and serves them from this site.
-const gabarito = Gabarito({ subsets: ['latin'], variable: '--font-gabarito', display: 'swap' });
 const hanken = Hanken_Grotesk({ subsets: ['latin'], variable: '--font-hanken', display: 'swap' });
 
 export const metadata: Metadata = {
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#352a6b',
+  themeColor: '#6a5876',
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
@@ -28,7 +28,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const user = await getSession();
 
   return (
-    <html lang="en" className={`${gabarito.variable} ${hanken.variable}`}>
+    <html lang="en" className={`${playfair.variable} ${hanken.variable}`}>
       <body className="min-h-dvh">
         <StoreProvider user={user}>{children}</StoreProvider>
       </body>

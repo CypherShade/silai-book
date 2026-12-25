@@ -141,7 +141,7 @@ export default function MeasurementForm({ customerId, garmentTypes, mode, onDone
       className="animate-open space-y-5 rounded-2xl border border-brand-200 bg-brand-50 p-4 sm:p-5"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
+        <h3 className="text-lg font-medium text-gray-900">{title}</h3>
         {mode.kind === 'remeasure' && (
           <p className="text-xs text-gray-600">Saved as a new dated profile. The old one stays in the history.</p>
         )}

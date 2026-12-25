@@ -33,7 +33,7 @@ export default async function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <h1 className="text-3xl font-semibold text-gray-900">Shop settings</h1>
+      <h1 className="text-4xl text-gray-900">Shop settings</h1>
 
       <Card title="Shop">
         <ShopForm shop={shop} />

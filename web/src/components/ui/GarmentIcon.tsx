@@ -22,7 +22,7 @@ const slug = (garment: string) => garment.toLowerCase().replace(/['’]/g, '').r
 
 export default function GarmentIcon({ garment, className = 'size-11' }: { garment: string; className?: string }) {
   return (
-    <span className={`flex shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ${className}`} aria-hidden="true">
+    <span className={`flex shrink-0 items-center justify-center rounded-2xl bg-lilac text-brand-800 ${className}`} aria-hidden="true">
       <svg viewBox="0 0 40 42" className="size-[72%]" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
         <path d={DRAWINGS[slug(garment)] ?? KAMEEZ} />
       </svg>

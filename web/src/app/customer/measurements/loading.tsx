@@ -6,7 +6,7 @@ export default function Loading() {
       <span className="sr-only">Loading your measurements…</span>
       <div aria-hidden="true" className="animate-pulse space-y-6 motion-reduce:animate-none">
         <div className="h-8 w-56 rounded-xl bg-gray-200" />
-        <div className="h-96 space-y-3 rounded-2xl border border-gray-200 bg-white p-5">
+        <div className="h-96 space-y-3 rounded-3xl bg-white p-5">
           <div className="h-5 w-40 rounded bg-gray-200" />
           <div className="h-4 w-full rounded bg-gray-100" />
           <div className="h-4 w-5/6 rounded bg-gray-100" />

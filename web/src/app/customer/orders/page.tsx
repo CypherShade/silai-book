@@ -23,10 +23,10 @@ export const metadata: Metadata = { title: 'My orders' };
 function OrderCard({ order }: { order: CustomerOrder }) {
   const closed = order.status === 'delivered' || order.status === 'cancelled';
   return (
-    <li className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-5">
+    <li className="rounded-3xl bg-white p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="flex items-center gap-2 text-xl font-semibold text-gray-900">
+          <h3 className="flex items-center gap-2 text-xl font-medium text-gray-900">
             {order.orderNo} {closed && <StatusBadge status={order.status} />}
           </h3>
           <p className="text-sm text-gray-600">
@@ -82,15 +82,15 @@ export default async function CustomerOrdersPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <header>
-        <h1 className="text-3xl font-semibold text-gray-900">My orders</h1>
+        <h1 className="text-4xl text-gray-900">My orders</h1>
         <p className="mt-1 text-sm text-gray-600">Track your stitching and what is left to pay.</p>
       </header>
 
       {ready.length > 0 && (
         <section aria-label="Ready to collect" className="space-y-2">
           {ready.map((o) => (
-            <p key={o.id} role="status" className="flex items-start gap-2 rounded-2xl border border-thread-300 bg-thread-50 px-4 py-4 text-thread-900">
-              <Icon name="check" className="size-6 text-thread-600" />
+            <p key={o.id} role="status" className="flex items-start gap-2 rounded-3xl bg-apricot px-5 py-5 text-gray-900">
+              <Icon name="check" className="size-6 text-tape-800" />
               <span>
                 <strong>{o.orderNo} is ready to collect.</strong>{' '}
                 {o.balance > 0 ? `Please bring ${formatRs(o.balance)} for the balance.` : 'It is fully paid.'}
@@ -107,7 +107,7 @@ export default async function CustomerOrdersPage() {
       ) : (
         <>
           <section aria-labelledby="open-orders" className="space-y-3">
-            <h2 id="open-orders" className="text-xl font-semibold text-gray-900">
+            <h2 id="open-orders" className="text-xl font-medium text-gray-900">
               In progress ({open.length})
             </h2>
             {open.length === 0 ? (
@@ -123,7 +123,7 @@ export default async function CustomerOrdersPage() {
 
           {past.length > 0 && (
             <section aria-labelledby="past-orders" className="space-y-3">
-              <h2 id="past-orders" className="text-xl font-semibold text-gray-900">
+              <h2 id="past-orders" className="text-xl font-medium text-gray-900">
                 Delivered and cancelled ({past.length})
               </h2>
               <ul className="space-y-3">

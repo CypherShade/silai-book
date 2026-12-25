@@ -58,7 +58,7 @@ export default function OrderPiece({ orderId, orderStatus, item, measurements, p
         <div className="flex gap-3">
           <GarmentIcon garment={item.garmentCode} />
           <div>
-            <h3 className="text-lg leading-tight font-semibold text-gray-900">{item.garmentName}</h3>
+            <h3 className="text-lg leading-tight font-medium text-gray-900">{item.garmentName}</h3>
             <p className="text-sm tabular-nums text-gray-600">{formatRs(item.price)}</p>
             {item.fabricNote && <p className="mt-1 text-sm text-gray-700">{item.fabricNote}</p>}
           </div>

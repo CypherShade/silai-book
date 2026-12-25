@@ -25,7 +25,7 @@ export default function OrderSeam({ status, sewIn = false }: { status: string; /
           className={`absolute left-0 top-3 h-[3px] transition-[width] duration-1000 ease-sew ${sewIn ? 'animate-sew-line' : ''}`}
           style={{ width }}
         >
-          <div className="stitch text-thread-400" />
+          <div className="stitch text-tape-400" />
           {status === 'delivered' ? (
             <svg viewBox="0 0 24 24" className="absolute -right-3 -top-[11px] size-6" aria-hidden="true">
               <circle cx="12" cy="12" r="11" className="fill-thread-600" />
@@ -41,7 +41,7 @@ export default function OrderSeam({ status, sewIn = false }: { status: string; /
       </div>
       <ol className="grid grid-cols-5 text-center text-xs" aria-hidden="true">
         {STAGES.map((s, i) => (
-          <li key={s} className={i === at ? 'font-semibold text-gray-900' : i < at ? 'text-thread-700' : 'text-gray-600'}>
+          <li key={s} className={i === at ? 'font-semibold text-gray-900' : i < at ? 'text-gray-800' : 'text-gray-600'}>
             {i === at && status === 'alteration_requested' ? 'Alteration' : statusLabel(s)}
           </li>
         ))}
