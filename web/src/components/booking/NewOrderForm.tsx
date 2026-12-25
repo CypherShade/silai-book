@@ -20,8 +20,10 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, useFieldArray, useForm, useWatch, type FieldPath } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import Button from '@/components/ui/Button';
-import Input from '@/components/ui/Input';
+import Button, { buttonClass } from '@/components/ui/Button';
+import Icon from '@/components/ui/Icon';
+import GarmentIcon from '@/components/ui/GarmentIcon';
+import Input, { fieldClass, textareaClass } from '@/components/ui/Input';
 import CapacityCalendar from '@/components/booking/CapacityCalendar';
 import { api, ApiError, errorMessage } from '@/lib/apiClient';
 import { formatDate, formatRs } from '@/lib/format';
@@ -196,13 +198,13 @@ export default function NewOrderForm({ garmentTypes, today, initialCapacity, ini
   return (
     <form onSubmit={onSubmit} noValidate aria-label="New order" className="space-y-6">
       {/* 1. Customer */}
-      <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-        <h2 className="mb-3 text-base font-semibold text-gray-900">1. Customer</h2>
+      <section className="rounded-3xl bg-white p-5">
+        <h2 className="mb-3 text-xl font-medium text-gray-900">1. Customer</h2>
         {customer ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-gray-900" data-testid="picked-customer">
-              <strong>{customer.name}</strong> · {customer.phone}
-              {customer.isWalkIn && <span className="ml-2 rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">Walk-in</span>}
+              <strong className="block text-lg">{customer.name}</strong> {customer.phone}
+              {customer.isWalkIn && <span className="ml-2 rounded-full bg-gray-100 px-2.5 font-sans tracking-normal py-0.5 text-xs text-gray-700">Walk-in</span>}
             </p>
             <Button
               size="sm"
@@ -223,7 +225,7 @@ export default function NewOrderForm({ garmentTypes, today, initialCapacity, ini
         <input type="hidden" {...register('customerId', { valueAsNumber: true })} />
         {errors.customerId && <p className="mt-2 text-sm text-red-600">{errors.customerId.message}</p>}
         {customer && latest.length === 0 && (
-          <p className="mt-2 text-sm text-amber-800">
+          <p className="mt-2 text-sm text-tape-800">
             No measurements saved for this customer yet.{' '}
             <Link href={`/owner/customers/${customer.id}`} className="font-medium underline">
               Take measurements
@@ -234,13 +236,14 @@ export default function NewOrderForm({ garmentTypes, today, initialCapacity, ini
       </section>
 
       {/* 2. Pieces */}
-      <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <section className="rounded-3xl bg-white p-5">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-base font-semibold text-gray-900">
-            2. Pieces <span className="font-normal text-gray-500">({fields.length})</span>
+          <h2 className="text-xl font-medium text-gray-900">
+            2. Pieces <span className="font-normal text-gray-600">({fields.length})</span>
           </h2>
           <Button size="sm" variant="secondary" onClick={() => append(blankItem())} disabled={fields.length >= 20}>
-            + Add piece
+            <Icon name="plus" className="size-4" />
+            Add piece
           </Button>
         </div>
         <ol className="space-y-3">
@@ -249,15 +252,16 @@ export default function NewOrderForm({ garmentTypes, today, initialCapacity, ini
             const options = latest.filter((p) => p.garmentCode === code);
             const itemErrors = errors.items?.[index];
             return (
-              <li key={field.id} className="rounded-lg border border-gray-200 p-3" data-testid="order-item">
-                <div className="grid gap-3 sm:grid-cols-12">
+              <li key={field.id} className="flex gap-4 rounded-xl border border-gray-200 p-4 not-first:animate-open" data-testid="order-item">
+                <GarmentIcon garment={code} className="hidden size-14 self-start xl:flex" />
+                <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-12">
                   <div className="sm:col-span-3">
-                    <label htmlFor={`item-${index}-garment`} className="mb-1 block text-sm font-medium text-gray-800">
+                    <label htmlFor={`item-${index}-garment`} className="mb-1 block text-sm font-semibold text-gray-800">
                       Garment
                     </label>
                     <select
                       id={`item-${index}-garment`}
-                      className="block h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 focus:outline-2 focus:outline-teal-700"
+                      className={fieldClass}
                       {...register(`items.${index}.garmentCode`, { onChange: (e) => onGarmentChange(index, e.target.value) })}
                     >
                       {garmentTypes.map((g) => (
@@ -268,7 +272,7 @@ export default function NewOrderForm({ garmentTypes, today, initialCapacity, ini
                     </select>
                   </div>
                   <div className="sm:col-span-3">
-                    <label htmlFor={`item-${index}-profile`} className="mb-1 block text-sm font-medium text-gray-800">
+                    <label htmlFor={`item-${index}-profile`} className="mb-1 block text-sm font-semibold text-gray-800">
                       Measurements
                     </label>
                     {/* Controlled: its options change with the garment, so the value is set after they render. */}
@@ -284,12 +288,12 @@ export default function NewOrderForm({ garmentTypes, today, initialCapacity, ini
                           value={f.value ?? ''}
                           onChange={(e) => f.onChange(e.target.value === '' ? null : Number(e.target.value))}
                           aria-invalid={itemErrors?.profileId ? true : undefined}
-                          className="block h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 focus:outline-2 focus:outline-teal-700"
+                          className={fieldClass}
                         >
                           <option value="">Measure later</option>
                           {options.map((p) => (
                             <option key={p.id} value={p.id}>
-                              {p.label} · {formatDate(p.takenAt.slice(0, 10))}
+                              {p.label}, {formatDate(p.takenAt.slice(0, 10))}
                             </option>
                           ))}
                         </select>
@@ -317,13 +321,13 @@ export default function NewOrderForm({ garmentTypes, today, initialCapacity, ini
                   />
                   <div className="flex items-end sm:col-span-1">
                     <Button
-                      size="sm"
                       variant="ghost"
+                      className="px-3"
                       onClick={() => remove(index)}
                       disabled={fields.length === 1}
                       aria-label={`Remove piece ${index + 1}`}
                     >
-                      ✕
+                      <Icon name="trash" />
                     </Button>
                   </div>
                 </div>
@@ -336,8 +340,8 @@ export default function NewOrderForm({ garmentTypes, today, initialCapacity, ini
       </section>
 
       {/* 3. Due date */}
-      <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-        <h2 className="mb-1 text-base font-semibold text-gray-900">3. Due date</h2>
+      <section className="rounded-3xl bg-white p-5">
+        <h2 className="mb-1 text-xl font-medium text-gray-900">3. Due date</h2>
         <p className="mb-3 text-sm text-gray-600">
           Numbers are pieces the shop can still take for that day. This order needs {pieces} {pieces === 1 ? 'piece' : 'pieces'}.
         </p>
@@ -362,8 +366,8 @@ export default function NewOrderForm({ garmentTypes, today, initialCapacity, ini
       </section>
 
       {/* 4. Payment */}
-      <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-        <h2 className="mb-3 text-base font-semibold text-gray-900">4. Advance and notes</h2>
+      <section className="rounded-3xl bg-white p-5">
+        <h2 className="mb-3 text-xl font-medium text-gray-900">4. Advance and notes</h2>
         <div className="grid gap-4 sm:grid-cols-3">
           <Input
             label="Advance (Rs)"
@@ -375,12 +379,12 @@ export default function NewOrderForm({ garmentTypes, today, initialCapacity, ini
             {...register('advance.amount', { valueAsNumber: true })}
           />
           <div>
-            <label htmlFor="advance-method" className="mb-1 block text-sm font-medium text-gray-800">
+            <label htmlFor="advance-method" className="mb-1 block text-sm font-semibold text-gray-800">
               Paid by
             </label>
             <select
               id="advance-method"
-              className="block h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 focus:outline-2 focus:outline-teal-700"
+              className={fieldClass}
               {...register('advance.method')}
             >
               {PAYMENT_METHODS.map((m) => (
@@ -390,7 +394,7 @@ export default function NewOrderForm({ garmentTypes, today, initialCapacity, ini
               ))}
             </select>
           </div>
-          <dl className="grid grid-cols-2 gap-x-3 gap-y-1 self-end rounded-lg bg-gray-50 p-3 text-sm" aria-label="Totals">
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-1 self-end rounded-xl bg-gray-50 p-3 text-sm" aria-label="Totals">
             <dt className="text-gray-600">Total</dt>
             <dd className="text-right font-semibold tabular-nums text-gray-900" data-testid="order-total">{formatRs(total)}</dd>
             <dt className="text-gray-600">Balance</dt>
@@ -398,14 +402,14 @@ export default function NewOrderForm({ garmentTypes, today, initialCapacity, ini
           </dl>
         </div>
         <div className="mt-4">
-          <label htmlFor="order-notes" className="mb-1 block text-sm font-medium text-gray-800">
-            Order notes <span className="font-normal text-gray-500">(optional)</span>
+          <label htmlFor="order-notes" className="mb-1 block text-sm font-semibold text-gray-800">
+            Order notes <span className="font-normal text-gray-600">(optional)</span>
           </label>
           <textarea
             id="order-notes"
             rows={2}
             placeholder="Wedding on the 28th, call before delivery…"
-            className="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-2 focus:outline-teal-700"
+            className={textareaClass}
             {...register('notes')}
           />
           {errors.notes && <p className="mt-1 text-sm text-red-600">{errors.notes.message}</p>}
@@ -413,16 +417,16 @@ export default function NewOrderForm({ garmentTypes, today, initialCapacity, ini
       </section>
 
       {message && (
-        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+        <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">
           {message}
         </p>
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" loading={isSubmitting} disabled={garmentTypes.length === 0}>
+        <Button type="submit" size="lg" loading={isSubmitting} disabled={garmentTypes.length === 0}>
           Book order
         </Button>
-        <p className="text-xs text-gray-500">Safe to press again if the connection drops: the order is booked only once.</p>
+        <p className="text-xs text-gray-600">Safe to press again if the connection drops: the order is booked only once.</p>
       </div>
     </form>
   );
@@ -467,16 +471,16 @@ function CustomerPicker({ onPick }: { onPick: (c: Customer) => void }) {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder="e.g. Ahmed or 0300"
-        className="block h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-2 focus:outline-teal-700"
+        className={fieldClass}
       />
       {results.length > 0 && (
-        <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200" aria-label="Matching customers">
+        <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200" aria-label="Matching customers">
           {results.slice(0, 8).map((c) => (
             <li key={c.id}>
               <button
                 type="button"
                 onClick={() => onPick(c)}
-                className="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-teal-50"
+                className="flex w-full items-center justify-between px-3 py-3 text-left text-sm transition-colors hover:bg-brand-50"
               >
                 <span className="font-medium text-gray-900">{c.name}</span>
                 <span className="text-gray-600">{c.phone}</span>
@@ -487,7 +491,7 @@ function CustomerPicker({ onPick }: { onPick: (c: Customer) => void }) {
       )}
       {query.trim().length >= 2 && results.length === 0 && !error && (
         <p className="text-sm text-gray-600">
-          No match. <Link href="/owner/customers" className="text-teal-700 underline">Add a walk-in customer</Link> first.
+          No match. <Link href="/owner/customers" className="text-brand-700 underline">Add a walk-in customer</Link> first.
         </p>
       )}
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
@@ -497,20 +501,27 @@ function CustomerPicker({ onPick }: { onPick: (c: Customer) => void }) {
 
 function BookedPanel({ order, replayed, onAnother }: { order: BookedOrder; replayed: boolean; onAnother: () => void }) {
   return (
-    <section className="space-y-4 rounded-xl border border-teal-200 bg-teal-50/50 p-6" aria-live="polite">
+    <section className="space-y-4 rounded-3xl bg-white p-6" aria-live="polite">
+      {/* A tick sewn in thread, like the one on the logo */}
+      <svg viewBox="0 0 72 56" className="h-16 w-auto" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <mask id="booked-tick" maskUnits="userSpaceOnUse" x="0" y="0" width="72" height="56">
+          <path d="M8 28 L28 48 L64 8" pathLength={1} strokeDasharray={1} stroke="#fff" strokeWidth="14" className="animate-draw" />
+        </mask>
+        <path d="M8 28 L28 48 L64 8" mask="url(#booked-tick)" strokeWidth="7" strokeDasharray="9 9" className="stroke-thread-400" />
+      </svg>
       <div>
-        <p className="text-sm text-teal-800">{replayed ? 'Already booked (same request sent again)' : 'Order booked'}</p>
-        <h2 className="text-3xl font-semibold text-gray-900" data-testid="order-no">{order.orderNo}</h2>
+        <p className="font-semibold text-thread-700">{replayed ? 'Already booked (same request sent again)' : 'Order booked'}</p>
+        <h2 className="text-4xl font-medium text-gray-900" data-testid="order-no">{order.orderNo}</h2>
         <p className="text-sm text-gray-700">
-          {order.customer.name} · {order.customer.phone} · due {formatDate(order.dueDate)}
+          {order.customer.name}, {order.customer.phone}, due {formatDate(order.dueDate)}
         </p>
       </div>
       <ul className="text-sm text-gray-800">
         {order.items.map((i) => (
           <li key={i.id}>
             {i.garmentName}
-            {i.profileLabel ? ` (${i.profileLabel})` : ' (measure later)'} · {formatRs(i.price)}
-            {i.fabricNote ? ` · ${i.fabricNote}` : ''}
+            {i.profileLabel ? ` (${i.profileLabel})` : ' (measure later)'}, {formatRs(i.price)}
+            {i.fabricNote ? `, ${i.fabricNote}` : ''}
           </li>
         ))}
       </ul>
@@ -525,13 +536,13 @@ function BookedPanel({ order, replayed, onAnother }: { order: BookedOrder; repla
       <div className="flex flex-wrap gap-2">
         <Link
           href={`/owner/orders/${order.id}`}
-          className="inline-flex h-10 items-center rounded-lg bg-teal-700 px-4 text-sm font-medium text-white hover:bg-teal-800"
+          className={buttonClass()}
         >
           Open order
         </Link>
         <Link
           href={`/owner/customers/${order.customer.id}`}
-          className="inline-flex h-10 items-center rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-900 hover:bg-gray-50"
+          className={buttonClass('secondary')}
         >
           Customer page
         </Link>

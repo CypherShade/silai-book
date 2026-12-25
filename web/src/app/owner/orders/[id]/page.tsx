@@ -9,9 +9,11 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import Card from '@/components/ui/Card';
+import Icon from '@/components/ui/Icon';
 import OrderActions from '@/components/orders/OrderActions';
 import OrderHistory from '@/components/orders/OrderHistory';
 import OrderPayments from '@/components/orders/OrderPayments';
+import OrderSeam from '@/components/orders/OrderSeam';
 import OrderPiece from '@/components/orders/OrderPiece';
 import StatusBadge from '@/components/orders/StatusBadge';
 import { requireSession } from '@/server/auth/session';
@@ -24,6 +26,7 @@ import { listOrderPhotos } from '@/server/services/storage';
 import { getOrderHistory } from '@/server/services/workflow';
 import { formatDate, formatRs } from '@/lib/format';
 import { orderIdSchema } from '@/lib/validators/order';
+import { buttonClass } from '@/components/ui/Button';
 
 export const metadata: Metadata = { title: 'Order' };
 
@@ -54,24 +57,25 @@ export default async function OwnerOrderDetailPage({ params }: { params: Promise
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <Link href="/owner/board" className="text-sm text-teal-700 hover:underline">
-        ← Board
+      <Link href="/owner/board" className="-ml-1 inline-flex h-9 items-center gap-1 text-sm font-medium text-brand-700 hover:underline">
+        <Icon name="left" className="size-4" />
+        Board
       </Link>
 
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold text-gray-900">
+          <h1 className="flex items-center gap-2 text-4xl text-gray-900">
             {order.orderNo} <StatusBadge status={order.status} />
           </h1>
           <p className="text-sm text-gray-600">
-            <Link href={`/owner/customers/${order.customer.id}`} className="font-medium text-teal-700 hover:underline">
+            <Link href={`/owner/customers/${order.customer.id}`} className="font-medium text-brand-700 hover:underline">
               {order.customer.name}
             </Link>{' '}
-            · {order.customer.phone}
+            {order.customer.phone}
           </p>
           <p className="text-sm text-gray-600">
-            Booked {formatDate(order.bookedOn)} · <span className="font-medium text-gray-900">due {formatDate(order.dueDate)}</span>
-            {order.balance > 0 && ` · ${formatRs(order.balance)} to pay`}
+            Booked {formatDate(order.bookedOn)}, <span className="font-medium text-gray-900">due {formatDate(order.dueDate)}</span>
+            {order.balance > 0 && `, ${formatRs(order.balance)} to pay`}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -80,15 +84,22 @@ export default async function OwnerOrderDetailPage({ params }: { params: Promise
             href={`/api/orders/${order.id}/slip`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex h-10 items-center rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-900 hover:bg-gray-50"
+            className={buttonClass('secondary')}
           >
+            <Icon name="printer" />
             Print slip
           </a>
           <OrderActions orderId={order.id} status={order.status} balance={order.balance} />
         </div>
       </header>
 
-      {order.notes && <p className="rounded-lg bg-amber-50 p-4 text-sm text-amber-950">Order note: {order.notes}</p>}
+      {order.status !== 'cancelled' && (
+        <section aria-label="Progress" className="rounded-3xl bg-white px-2 pt-5 pb-4 sm:px-5">
+          <OrderSeam status={order.status} />
+        </section>
+      )}
+
+      {order.notes && <p className="rounded-xl bg-tape-50 p-4 text-sm text-tape-900">Order note: {order.notes}</p>}
 
       <div className="grid items-start gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">

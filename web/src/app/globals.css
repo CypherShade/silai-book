@@ -1,16 +1,153 @@
-/* Global styles: Tailwind CSS v4 [A] */
+/* Global styles: Tailwind CSS v4 [A]
+ *
+ * One theme for every page: plum (brand) for text and structure, the orange of
+ * the hero's cloth (tape) for actions and attention, sage (thread) for done and
+ * paid, warm grays on linen. Playfair for headings, Hanken Grotesk to read.
+ */
 @import "tailwindcss";
 /* Without this, every line written to logs/ makes the dev server in Docker rebuild the site. */
 @source not "../../logs";
 
+@theme inline {
+  --font-sans: var(--font-hanken), system-ui, sans-serif;
+  --font-display: var(--font-playfair), Georgia, serif;
+}
+
 @theme {
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-page: #f8f3ed;
+
+  /* The big surfaces: plum wall, orange cloth, linen, and the dashboard's card tints */
+  --color-blush: #f9d3c8;
+  --color-apricot: #fddcb9;
+  --color-lilac: #e2d8ea;
+  --color-plum: #6a5876;
+  --color-plum-800: #4f4159;
+  --color-plum-950: #2a2033;
+  --color-ember: #f07f2d;
+  --color-ember-light: #f89a52;
+  --color-linen: #ebe4dc;
+  --color-linen-light: #f8f3ed;
+  --color-peach: #fde3cb;
+  --color-peach-light: #fff4ea;
+
+  --color-brand-50: #f4eff6;
+  --color-brand-100: #e6deec;
+  --color-brand-200: #d0c3da;
+  --color-brand-300: #b3a1c1;
+  --color-brand-400: #917da1;
+  --color-brand-500: #6a5876;
+  --color-brand-600: #5c4b68;
+  --color-brand-700: #4f4159;
+  --color-brand-800: #3b3045;
+  --color-brand-900: #2a2033;
+
+  --color-tape-50: #fff4ea;
+  --color-tape-100: #fee6cf;
+  --color-tape-200: #fbcfa0;
+  --color-tape-300: #f7b274;
+  --color-tape-400: #f07f2d;
+  --color-tape-500: #d9681a;
+  --color-tape-600: #b35212;
+  --color-tape-700: #8a3f0d;
+  --color-tape-800: #6b320c;
+  --color-tape-900: #4a230a;
+
+  --color-thread-50: #eef4ea;
+  --color-thread-100: #dcead4;
+  --color-thread-200: #bdd5b0;
+  --color-thread-300: #97ba86;
+  --color-thread-400: #6f9a5c;
+  --color-thread-500: #557f43;
+  --color-thread-600: #446836;
+  --color-thread-700: #38562d;
+  --color-thread-800: #2e4626;
+  --color-thread-900: #243820;
+
+  --color-gray-50: #f8f3ed;
+  --color-gray-100: #f1eae3;
+  --color-gray-200: #e6ddd4;
+  --color-gray-300: #cfc3b8;
+  --color-gray-400: #7a6f7c;
+  --color-gray-500: #6d6273;
+  --color-gray-600: #5d5165;
+  --color-gray-700: #4f4159;
+  --color-gray-800: #3b3045;
+  --color-gray-900: #2a2033;
+
+  --ease-sew: cubic-bezier(0.6, 0, 0.2, 1);
+
+  /* Something opened because the person asked for it (a confirm box, a form). */
+  --animate-open: open 0.2s ease-out;
+  /* A card arriving in its new board column. */
+  --animate-settle: settle 0.55s var(--ease-sew);
+  --animate-sheet: sheet 0.25s var(--ease-sew);
+  /* Draws a path with pathLength="1". */
+  --animate-draw: draw 0.7s var(--ease-sew) both;
+  --animate-sew-line: sew-line 1.1s var(--ease-sew) both;
+
+  @keyframes open {
+    from { opacity: 0; transform: translateY(-6px); }
+  }
+  @keyframes settle {
+    0% { transform: translateY(-14px) rotate(-1.2deg); box-shadow: 0 0 0 3px var(--color-thread-300); }
+    60% { transform: none; box-shadow: 0 0 0 3px var(--color-thread-300); }
+    100% { box-shadow: 0 0 0 3px transparent; }
+  }
+  @keyframes sheet {
+    from { transform: translateY(100%); }
+  }
+  @keyframes draw {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+  @keyframes sew-line {
+    from { width: 0; }
+  }
 }
 
 html {
   color-scheme: light;
+  accent-color: var(--color-tape-400);
 }
 
 body {
-  @apply bg-gray-50 text-gray-900 antialiased;
+  @apply bg-page text-gray-900 antialiased;
+}
+
+@layer base {
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+  h1, h2, h3, .font-display {
+    /* A little narrower, and lining figures: Playfair's own dip below the line. */
+    font-variation-settings: 'wdth' 90;
+    font-variant-numeric: lining-nums;
+    letter-spacing: -0.01em;
+  }
+  button:not(:disabled), select:not(:disabled), summary { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-brand-600); outline-offset: 2px; }
+}
+
+/* A running stitch. Colour comes from the text colour. */
+@utility stitch {
+  height: 3px;
+  background: repeating-linear-gradient(90deg, currentColor 0 8px, transparent 8px 13px);
+}
+
+/* Login and register fill the window from the lg breakpoint up, so the document itself never scrolls. */
+@media (width >= 64rem) {
+  html:has(.auth-page) { overflow: hidden; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  /* Spinners stay: they say that something is still happening. */
+  .animate-spin { animation-duration: 1.5s !important; animation-iteration-count: infinite !important; }
 }

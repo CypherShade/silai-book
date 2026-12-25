@@ -34,7 +34,7 @@ export default function PieceActions({ orderId, itemId, status }: { orderId: num
   return (
     <>
       {nextItemStatuses(status, 'karigar').map((to) => (
-        <Button key={to} fullWidth loading={saving} onClick={() => move(to)}>
+        <Button key={to} size="lg" fullWidth loading={saving} onClick={() => move(to)}>
           {moveLabel(status, to)}
         </Button>
       ))}

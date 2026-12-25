@@ -5,6 +5,7 @@
 //
 // Only shows the choice; the parent sends PATCH .../items/:itemId/karigar.
 
+import { fieldClass } from '@/components/ui/Input';
 import type { KarigarOption } from '@/lib/validators/karigar';
 
 export interface KarigarSelectProps {
@@ -27,7 +28,7 @@ export default function KarigarSelect({ pieceName, status, current, karigars, di
   return (
     <select
       aria-label={`Karigar for ${pieceName}`}
-      className="block h-8 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-2 text-sm text-gray-900 focus:outline-2 focus:outline-teal-700 disabled:opacity-60"
+      className={`${fieldClass} min-w-0`}
       value={current?.id ?? ''}
       disabled={disabled}
       onChange={(e) => onAssign(e.target.value === '' ? null : Number(e.target.value))}

@@ -7,65 +7,60 @@
 // pieces are all ready gets a "ready to collect" notice at the top.
 
 import type { Metadata } from 'next';
+import OrderSeam from '@/components/orders/OrderSeam';
+import StatusBadge from '@/components/orders/StatusBadge';
 import CustomerOrderActions from '@/components/orders/CustomerOrderActions';
 import Card from '@/components/ui/Card';
+import GarmentIcon from '@/components/ui/GarmentIcon';
+import Icon from '@/components/ui/Icon';
 import { requireSession } from '@/server/auth/session';
 import { listCustomerOrders } from '@/server/services/reports';
-import { formatDate, formatRs, statusLabel } from '@/lib/format';
+import { formatDate, formatRs } from '@/lib/format';
 import type { CustomerOrder } from '@/lib/validators/reports';
 
 export const metadata: Metadata = { title: 'My orders' };
 
-const BADGE: Record<string, string> = {
-  booked: 'bg-gray-100 text-gray-800',
-  cutting: 'bg-sky-50 text-sky-800',
-  stitching: 'bg-indigo-50 text-indigo-800',
-  alteration_requested: 'bg-amber-50 text-amber-900',
-  ready: 'bg-green-50 text-green-800',
-  delivered: 'bg-teal-50 text-teal-800',
-  cancelled: 'bg-gray-100 text-gray-500 line-through',
-};
-
-function Badge({ status }: { status: string }) {
-  return (
-    <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${BADGE[status] ?? BADGE.booked}`}>
-      {statusLabel(status)}
-    </span>
-  );
-}
-
 function OrderCard({ order }: { order: CustomerOrder }) {
   const closed = order.status === 'delivered' || order.status === 'cancelled';
   return (
-    <li className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+    <li className="rounded-3xl bg-white p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="font-semibold text-gray-900">
-            {order.orderNo} <Badge status={order.status} />
-          </p>
+          <h3 className="flex items-center gap-2 text-xl font-medium text-gray-900">
+            {order.orderNo} {closed && <StatusBadge status={order.status} />}
+          </h3>
           <p className="text-sm text-gray-600">
-            Booked {formatDate(order.bookedOn)} ·{' '}
             {order.status === 'delivered' && order.deliveredAt
-              ? `delivered ${formatDate(order.deliveredAt)}`
-              : `due ${formatDate(order.dueDate)}`}
+              ? `Delivered ${formatDate(order.deliveredAt)}`
+              : `Due ${formatDate(order.dueDate)}`}
+            , booked {formatDate(order.bookedOn)}
           </p>
         </div>
-        <div className="text-right text-sm tabular-nums">
+        <div className="flex w-full items-baseline justify-between text-sm tabular-nums sm:block sm:w-auto sm:text-right">
           <p className="text-gray-900">{formatRs(order.total)}</p>
           {order.status !== 'cancelled' && (
-            <p className={order.balance > 0 ? 'font-medium text-gray-900' : 'text-gray-500'}>
+            <p className={order.balance > 0 ? 'font-medium text-gray-900' : 'text-gray-600'}>
               {order.balance > 0 ? `${formatRs(order.balance)} to pay` : 'Paid'}
             </p>
           )}
         </div>
       </div>
 
+      {!closed && (
+        <div className="-mx-2 mt-5 mb-5">
+          <OrderSeam status={order.status} sewIn />
+        </div>
+      )}
+
       <ul className="mt-3 divide-y divide-gray-100 border-t border-gray-100 text-sm">
         {order.items.map((item) => (
           <li key={item.id} className="flex items-center justify-between gap-3 py-2">
-            <span className="text-gray-800">{item.garmentName}</span>
+            <span className="flex items-center gap-3 font-medium text-gray-800">
+              <GarmentIcon garment={item.garmentName} className="size-9" />
+              {item.garmentName}
+            </span>
             <span className="flex items-center gap-3">
-              {!closed && <Badge status={item.status} />}
+              {!closed && <StatusBadge status={item.status} />}
               <span className="tabular-nums text-gray-600">{formatRs(item.price)}</span>
             </span>
           </li>
@@ -87,15 +82,15 @@ export default async function CustomerOrdersPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold text-gray-900">My orders</h1>
+        <h1 className="text-4xl text-gray-900">My orders</h1>
         <p className="mt-1 text-sm text-gray-600">Track your stitching and what is left to pay.</p>
       </header>
 
       {ready.length > 0 && (
         <section aria-label="Ready to collect" className="space-y-2">
           {ready.map((o) => (
-            <p key={o.id} role="status" className="flex items-start gap-2 rounded-xl border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-900">
-              <span aria-hidden="true">✓</span>
+            <p key={o.id} role="status" className="flex items-start gap-2 rounded-3xl bg-apricot px-5 py-5 text-gray-900">
+              <Icon name="check" className="size-6 text-tape-800" />
               <span>
                 <strong>{o.orderNo} is ready to collect.</strong>{' '}
                 {o.balance > 0 ? `Please bring ${formatRs(o.balance)} for the balance.` : 'It is fully paid.'}
@@ -112,7 +107,7 @@ export default async function CustomerOrdersPage() {
       ) : (
         <>
           <section aria-labelledby="open-orders" className="space-y-3">
-            <h2 id="open-orders" className="text-base font-semibold text-gray-900">
+            <h2 id="open-orders" className="text-xl font-medium text-gray-900">
               In progress ({open.length})
             </h2>
             {open.length === 0 ? (
@@ -128,7 +123,7 @@ export default async function CustomerOrdersPage() {
 
           {past.length > 0 && (
             <section aria-labelledby="past-orders" className="space-y-3">
-              <h2 id="past-orders" className="text-base font-semibold text-gray-900">
+              <h2 id="past-orders" className="text-xl font-medium text-gray-900">
                 Delivered and cancelled ({past.length})
               </h2>
               <ul className="space-y-3">

@@ -38,15 +38,15 @@ export default function KarigarRow({ karigar }: { karigar: Karigar }) {
           <p className="font-medium text-gray-900">
             {karigar.name}
             {!karigar.isActive && (
-              <span className="ml-2 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-normal text-gray-600">Switched off</span>
+              <span className="ml-2 rounded-full bg-gray-100 px-2.5 font-sans tracking-normal py-0.5 text-xs font-normal text-gray-600">Switched off</span>
             )}
           </p>
           <p className="text-sm text-gray-600">
-            <span className="tabular-nums">{karigar.phone}</span> · {karigar.openPieces} open{' '}
+            <span className="tabular-nums">{karigar.phone}</span>, {karigar.openPieces} open{' '}
             {karigar.openPieces === 1 ? 'piece' : 'pieces'}
           </p>
           {!karigar.isActive && karigar.openPieces > 0 && (
-            <p className="mt-1 text-sm text-amber-800">Give these pieces to another karigar from the order page.</p>
+            <p className="mt-1 text-sm text-tape-800">Give these pieces to another karigar from the order page.</p>
           )}
         </div>
         {!editing && (
@@ -72,7 +72,7 @@ export default function KarigarRow({ karigar }: { karigar: Karigar }) {
         </p>
       )}
       {editing && (
-        <div className="mt-4">
+        <div className="mt-4 animate-open">
           <KarigarForm karigar={karigar} onDone={() => setEditing(false)} />
         </div>
       )}

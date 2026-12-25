@@ -26,14 +26,14 @@ import {
 import { formatRs } from '@/lib/format';
 import type { GarmentTurnaround, KarigarPayout, LoadDay, RevenueMonth } from '@/lib/validators/reports';
 
-// Categorical slots 1 and 2 of the validated reference palette, the critical
-// status red for full days, and neutral greys for capacity, grid and axes.
-const SERIES_1 = '#257de0';
-const SERIES_2 = '#f47230';
-const STATUS_FULL = '#d03b3b';
-const REFERENCE = '#6b7280';
-const GRID = '#e5e7eb';
-const AXIS_TEXT = '#4b5563';
+// Violet and orange from the theme (checked for colour-blind separation), the
+// critical status red for full days, and neutral greys for capacity, grid and axes.
+const SERIES_1 = '#7a5496';
+const SERIES_2 = '#e0701f';
+const STATUS_FULL = '#b9391f';
+const REFERENCE = '#6d6273';
+const GRID = '#e6ddd4';
+const AXIS_TEXT = '#5d5165';
 
 /** The part of Recharts tooltip props these tooltips read. */
 type TipProps = { active?: boolean; payload?: ReadonlyArray<{ payload?: unknown }> };
@@ -63,7 +63,7 @@ function monthLabel(month: string): string {
 
 function TooltipBox({ title, lines }: { title: string; lines: { label: string; value: string; color?: string }[] }) {
   return (
-    <div className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs shadow-md">
+    <div className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs shadow-lg shadow-brand-900/10">
       <p className="mb-1 font-medium text-gray-900">{title}</p>
       {lines.map((l) => (
         <p key={l.label} className="flex items-center gap-2 text-gray-700">
@@ -97,7 +97,7 @@ function LoadTooltip({ active, payload }: TipProps) {
   const state = isFull(d) ? 'Full' : d.capacity > 0 && d.booked / d.capacity >= 0.8 ? 'Nearly full' : 'Open';
   return (
     <TooltipBox
-      title={`${shortDate(d.date)} · ${state}`}
+      title={`${shortDate(d.date)}, ${state.toLowerCase()}`}
       lines={[
         { label: 'Pieces booked', value: String(d.booked), color: isFull(d) ? STATUS_FULL : SERIES_1 },
         { label: 'Capacity', value: String(d.capacity), color: REFERENCE },
@@ -123,9 +123,9 @@ export function LoadChart({ days }: { days: LoadDay[] }) {
             interval={Math.max(0, Math.ceil(days.length / 10) - 1)}
           />
           <YAxis allowDecimals={false} tick={axisTick} tickLine={false} axisLine={false} />
-          <Tooltip content={LoadTooltip} cursor={{ fill: '#f3f4f6' }} />
-          <Legend formatter={legendText} iconType="square" iconSize={8} itemSorter={() => 0} />
-          <Bar dataKey="booked" name="Pieces booked" fill={SERIES_1} radius={BAR_RADIUS_UP} maxBarSize={18}>
+          <Tooltip content={LoadTooltip} cursor={{ fill: '#f4eff6' }} />
+          <Legend formatter={legendText} iconSize={10} itemSorter={() => 0} />
+          <Bar dataKey="booked" name="Pieces booked" legendType="square" fill={SERIES_1} radius={BAR_RADIUS_UP} maxBarSize={18}>
             {data.map((d) => (
               <Cell key={d.date} fill={isFull(d) ? STATUS_FULL : SERIES_1} />
             ))}
@@ -139,6 +139,7 @@ export function LoadChart({ days }: { days: LoadDay[] }) {
             strokeDasharray="4 3"
             dot={false}
             activeDot={false}
+            legendType="plainline"
             isAnimationActive={false}
           />
         </ComposedChart>
@@ -173,10 +174,10 @@ export function RevenueChart({ months }: { months: RevenueMonth[] }) {
           <CartesianGrid vertical={false} stroke={GRID} />
           <XAxis dataKey="month" tickFormatter={monthLabel} tick={axisTick} tickLine={false} axisLine={{ stroke: GRID }} />
           <YAxis tickFormatter={shortRs} tick={axisTick} tickLine={false} axisLine={false} width={64} />
-          <Tooltip content={RevenueTooltip} cursor={{ fill: '#f3f4f6' }} />
-          <Legend formatter={legendText} iconType="square" iconSize={8} itemSorter={() => 0} />
-          <Bar dataKey="received" name="Received" fill={SERIES_1} radius={BAR_RADIUS_UP} maxBarSize={28} />
-          <Bar dataKey="booked" name="Orders booked" fill={SERIES_2} radius={BAR_RADIUS_UP} maxBarSize={28} />
+          <Tooltip content={RevenueTooltip} cursor={{ fill: '#f4eff6' }} />
+          <Legend formatter={legendText} iconSize={10} itemSorter={() => 0} />
+          <Bar dataKey="received" name="Received" legendType="square" fill={SERIES_1} radius={BAR_RADIUS_UP} maxBarSize={28} />
+          <Bar dataKey="booked" name="Orders booked" legendType="square" fill={SERIES_2} radius={BAR_RADIUS_UP} maxBarSize={28} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -211,8 +212,8 @@ export function PayoutsChart({ karigars }: { karigars: KarigarPayout[] }) {
           <CartesianGrid horizontal={false} stroke={GRID} />
           <XAxis type="number" tickFormatter={shortRs} tick={axisTick} tickLine={false} axisLine={false} />
           <YAxis type="category" dataKey="name" tick={axisTick} tickLine={false} axisLine={false} width={120} />
-          <Tooltip content={PayoutTooltip} cursor={{ fill: '#f3f4f6' }} />
-          <Bar dataKey="amount" name="Earned" fill={SERIES_1} radius={BAR_RADIUS_RIGHT} maxBarSize={18} />
+          <Tooltip content={PayoutTooltip} cursor={{ fill: '#f4eff6' }} />
+          <Bar dataKey="amount" name="Earned" legendType="square" fill={SERIES_1} radius={BAR_RADIUS_RIGHT} maxBarSize={18} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -247,8 +248,8 @@ export function TurnaroundChart({ garments }: { garments: GarmentTurnaround[] })
           <CartesianGrid horizontal={false} stroke={GRID} />
           <XAxis type="number" allowDecimals={false} tick={axisTick} tickLine={false} axisLine={false} unit=" d" />
           <YAxis type="category" dataKey="garmentName" tick={axisTick} tickLine={false} axisLine={false} width={120} />
-          <Tooltip content={TurnaroundTooltip} cursor={{ fill: '#f3f4f6' }} />
-          <Bar dataKey="avgDaysToDeliver" name="Days to deliver" fill={SERIES_1} radius={BAR_RADIUS_RIGHT} maxBarSize={18} />
+          <Tooltip content={TurnaroundTooltip} cursor={{ fill: '#f4eff6' }} />
+          <Bar dataKey="avgDaysToDeliver" name="Days to deliver" legendType="square" fill={SERIES_1} radius={BAR_RADIUS_RIGHT} maxBarSize={18} />
         </BarChart>
       </ResponsiveContainer>
     </div>

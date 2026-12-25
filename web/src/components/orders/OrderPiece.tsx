@@ -11,6 +11,7 @@ import Button from '@/components/ui/Button';
 import PhotoUploader from '@/components/files/PhotoUploader';
 import KarigarSelect from '@/components/karigars/KarigarSelect';
 import StatusBadge from '@/components/orders/StatusBadge';
+import GarmentIcon from '@/components/ui/GarmentIcon';
 import { api, errorMessage } from '@/lib/apiClient';
 import { formatRs } from '@/lib/format';
 import { moveLabel } from '@/lib/moveLabel';
@@ -54,11 +55,13 @@ export default function OrderPiece({ orderId, orderStatus, item, measurements, p
   return (
     <li className="space-y-4 py-5 first:pt-0 last:pb-0">
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <h3 className="font-semibold text-gray-900">
-            {item.garmentName} <span className="ml-1 text-sm font-normal tabular-nums text-gray-600">{formatRs(item.price)}</span>
-          </h3>
-          {item.fabricNote && <p className="text-sm text-gray-700">{item.fabricNote}</p>}
+        <div className="flex gap-3">
+          <GarmentIcon garment={item.garmentCode} />
+          <div>
+            <h3 className="text-lg leading-tight font-medium text-gray-900">{item.garmentName}</h3>
+            <p className="text-sm tabular-nums text-gray-600">{formatRs(item.price)}</p>
+            {item.fabricNote && <p className="mt-1 text-sm text-gray-700">{item.fabricNote}</p>}
+          </div>
         </div>
         <StatusBadge status={item.status} />
       </div>
@@ -77,7 +80,6 @@ export default function OrderPiece({ orderId, orderStatus, item, measurements, p
         {next.map((to) => (
           <Button
             key={to}
-            size="sm"
             variant="secondary"
             loading={saving}
             // Cutting can't start before someone has the piece.
@@ -94,19 +96,19 @@ export default function OrderPiece({ orderId, orderStatus, item, measurements, p
         </p>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-5 xl:grid-cols-2">
         <div>
           <h4 className="mb-1 text-sm font-medium text-gray-700">
             Measurements{item.profileLabel ? ` (${item.profileLabel})` : ''}
           </h4>
           {measurements.length === 0 ? (
-            <p className="text-sm text-amber-800">No measurements yet.</p>
+            <p className="text-sm text-tape-800">No measurements yet.</p>
           ) : (
             <dl className="grid grid-cols-2 gap-x-4 text-sm">
               {measurements.map((m) => (
-                <div key={m.label} className="flex justify-between border-b border-gray-100 py-1">
+                <div key={m.label} className="flex justify-between gap-2 border-b border-dotted border-gray-300 py-1.5">
                   <dt className="text-gray-600">{m.label}</dt>
-                  <dd className="font-medium tabular-nums text-gray-900">
+                  <dd className="whitespace-nowrap font-semibold tabular-nums text-gray-900">
                     {m.value} {m.unit}
                   </dd>
                 </div>

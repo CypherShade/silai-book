@@ -14,6 +14,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import Card from '@/components/ui/Card';
+import { buttonClass } from '@/components/ui/Button';
+import StatusBadge from '@/components/orders/StatusBadge';
+import StatTile from '@/components/ui/StatTile';
 import { LoadChart, PayoutsChart, RevenueChart, TurnaroundChart } from '@/components/charts/ReportCharts';
 import { requireSession } from '@/server/auth/session';
 import {
@@ -30,7 +33,8 @@ import {
   shopToday,
 } from '@/lib/validators/reports';
 import { addDays } from '@/lib/validators/order';
-import { formatDate, formatRs, statusLabel } from '@/lib/format';
+import { formatDate, formatRs } from '@/lib/format';
+import { fieldClass } from '@/components/ui/Input';
 
 export const metadata: Metadata = { title: 'Reports' };
 
@@ -48,22 +52,12 @@ function monthName(month: string): string {
 // Small building blocks
 // ---------------------------------------------------------------------------
 
-function StatTile({ label, value, note }: { label: string; value: string; note?: string }) {
-  return (
-    <div className="rounded-xl border border-gray-200 bg-white p-4">
-      <p className="text-sm text-gray-600">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums text-gray-900">{value}</p>
-      {note && <p className="mt-0.5 text-xs text-gray-500">{note}</p>}
-    </div>
-  );
-}
-
 function DataTable({ caption, head, children }: { caption: string; head: ReactNode; children: ReactNode }) {
   return (
     <div className="-mx-5 overflow-x-auto">
       <table className="w-full text-left text-sm">
         <caption className="sr-only">{caption}</caption>
-        <thead className="border-b border-gray-200 text-xs uppercase tracking-wide text-gray-500">{head}</thead>
+        <thead className="border-b border-gray-200 text-sm text-gray-600">{head}</thead>
         <tbody className="divide-y divide-gray-100 tabular-nums">{children}</tbody>
       </table>
     </div>
@@ -79,22 +73,17 @@ const tdR = tdNum;
 function TableToggle({ label, children }: { label: string; children: ReactNode }) {
   return (
     <details className="mt-4 group">
-      <summary className="cursor-pointer text-sm font-medium text-teal-700 hover:underline">{label}</summary>
+      <summary className="cursor-pointer text-sm font-medium text-brand-700 hover:underline">{label}</summary>
       <div className="mt-3">{children}</div>
     </details>
   );
 }
 
-const fieldClass =
-  'block h-10 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 focus:outline-2 focus:outline-teal-700';
-const buttonClass =
-  'inline-flex h-10 items-center rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-800 hover:bg-gray-50';
-const primaryClass =
-  'inline-flex h-10 items-center rounded-lg bg-teal-700 px-4 text-sm font-medium text-white hover:bg-teal-800';
+const secondary = buttonClass('secondary');
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="text-sm font-medium text-gray-800">
+    <label className="text-sm font-semibold text-gray-800">
       <span className="mb-1 block">{label}</span>
       {children}
     </label>
@@ -102,7 +91,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function Empty({ children }: { children: ReactNode }) {
-  return <p className="rounded-lg bg-gray-50 px-4 py-6 text-center text-sm text-gray-600">{children}</p>;
+  return <p className="rounded-xl bg-gray-50 px-4 py-6 text-center text-sm text-gray-600">{children}</p>;
 }
 
 // ---------------------------------------------------------------------------
@@ -130,7 +119,7 @@ export default async function OwnerReportsPage({ searchParams }: { searchParams:
 
   const thisMonth = revenue.months.at(-1);
   const filterError = (!loadQ.success || !payQ.success) && (
-    <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900">
+    <p role="alert" className="rounded-xl border border-tape-300 bg-tape-50 px-4 py-2 text-sm text-tape-900">
       Some filter values were not valid, so the defaults are shown.{' '}
       {!loadQ.success && (loadQ.error.issues[0]?.message ?? '')}
       {!payQ.success && (payQ.error.issues[0]?.message ?? '')}
@@ -140,7 +129,7 @@ export default async function OwnerReportsPage({ searchParams }: { searchParams:
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold text-gray-900">Reports</h1>
+        <h1 className="text-4xl text-gray-900">Reports</h1>
         <p className="text-sm text-gray-600">{formatDate(today)}</p>
       </header>
 
@@ -170,15 +159,15 @@ export default async function OwnerReportsPage({ searchParams }: { searchParams:
         <form method="get" className="mb-4 flex flex-wrap items-end gap-3">
           <input type="hidden" name="month" value={month} />
           <Field label="From">
-            <input type="date" name="from" defaultValue={loadFrom} className={fieldClass} />
+            <input type="date" name="from" defaultValue={loadFrom} className={`${fieldClass} sm:w-44`} />
           </Field>
           <Field label="To">
-            <input type="date" name="to" defaultValue={loadTo} className={fieldClass} />
+            <input type="date" name="to" defaultValue={loadTo} className={`${fieldClass} sm:w-44`} />
           </Field>
-          <button type="submit" className={buttonClass}>
+          <button type="submit" className={secondary}>
             Show
           </button>
-          <Link href={`/owner/reports?month=${month}&from=${today}&to=${addDays(today, 29)}`} className="h-10 content-center text-sm text-teal-700 hover:underline">
+          <Link href={`/owner/reports?month=${month}&from=${today}&to=${addDays(today, 29)}`} className="h-11 content-center text-sm font-medium text-brand-700 hover:underline">
             Next 30 days
           </Link>
         </form>
@@ -207,7 +196,7 @@ export default async function OwnerReportsPage({ searchParams }: { searchParams:
           >
             {load.days.map((d) => {
               const state = d.closed
-                ? `Closed${d.closedReason ? ` · ${d.closedReason}` : ''}`
+                ? `Closed${d.closedReason ? `, ${d.closedReason}` : ''}`
                 : d.capacity > 0 && d.booked >= d.capacity
                   ? 'Full'
                   : d.capacity > 0 && d.booked / d.capacity >= 0.8
@@ -255,7 +244,7 @@ export default async function OwnerReportsPage({ searchParams }: { searchParams:
                 <td className={tdR}>{formatRs(m.other)}</td>
                 <td className={`${tdR} font-medium`}>{formatRs(m.received)}</td>
                 <td className={tdR}>
-                  {formatRs(m.booked)} <span className="text-gray-500">({m.orders})</span>
+                  {formatRs(m.booked)} <span className="text-gray-600">({m.orders})</span>
                 </td>
               </tr>
             ))}
@@ -283,17 +272,17 @@ export default async function OwnerReportsPage({ searchParams }: { searchParams:
               }
             >
               {revenue.outstanding.orders.map((o) => (
-                <tr key={o.id} className="hover:bg-gray-50">
+                <tr key={o.id} className="transition-colors hover:bg-brand-50">
                   <td className={`${td} whitespace-nowrap`}>
-                    <Link href={`/owner/orders/${o.id}`} className="font-medium text-teal-700 hover:underline">
+                    <Link href={`/owner/orders/${o.id}`} className="font-medium text-brand-700 hover:underline">
                       {o.orderNo}
                     </Link>
                   </td>
                   <td className={td}>
-                    {o.customerName} <span className="text-gray-500">{o.customerPhone}</span>
+                    {o.customerName} <span className="text-gray-600">{o.customerPhone}</span>
                   </td>
                   <td className={`${td} whitespace-nowrap`}>{formatDate(o.dueDate)}</td>
-                  <td className={td}>{statusLabel(o.status)}</td>
+                  <td className={td}><StatusBadge status={o.status} /></td>
                   <td className={tdR}>{formatRs(o.total)}</td>
                   <td className={tdR}>{formatRs(o.paid)}</td>
                   <td className={`${tdR} font-medium`}>{formatRs(o.balance)}</td>
@@ -301,7 +290,7 @@ export default async function OwnerReportsPage({ searchParams }: { searchParams:
               ))}
             </DataTable>
             {revenue.outstanding.count > revenue.outstanding.orders.length && (
-              <p className="mt-3 text-xs text-gray-500">
+              <p className="mt-3 text-xs text-gray-600">
                 Showing the {revenue.outstanding.orders.length} soonest due of {revenue.outstanding.count}. The total above
                 counts all of them.
               </p>
@@ -314,7 +303,7 @@ export default async function OwnerReportsPage({ searchParams }: { searchParams:
       <Card
         title={`Karigar payouts: ${monthName(month)}`}
         actions={
-          <a href={`/api/reports/payouts/export?month=${month}`} className={buttonClass} download>
+          <a href={`/api/reports/payouts/export?month=${month}`} className={secondary} download>
             Download CSV
           </a>
         }
@@ -323,9 +312,9 @@ export default async function OwnerReportsPage({ searchParams }: { searchParams:
           <input type="hidden" name="from" value={loadFrom} />
           <input type="hidden" name="to" value={loadTo} />
           <Field label="Month">
-            <input type="month" name="month" defaultValue={month} className={fieldClass} />
+            <input type="month" name="month" defaultValue={month} className={`${fieldClass} sm:w-44`} />
           </Field>
-          <button type="submit" className={buttonClass}>
+          <button type="submit" className={secondary}>
             Show
           </button>
         </form>
@@ -354,7 +343,7 @@ export default async function OwnerReportsPage({ searchParams }: { searchParams:
               {payouts.karigars.map((k) => (
                 <tr key={k.karigarId}>
                   <td className={td}>
-                    {k.name} <span className="text-gray-500">{k.phone}</span>
+                    {k.name} <span className="text-gray-600">{k.phone}</span>
                   </td>
                   <td className={tdR}>{k.pieces}</td>
                   <td className={`${tdR} font-medium`}>{formatRs(k.amount)}</td>
@@ -421,18 +410,18 @@ export default async function OwnerReportsPage({ searchParams }: { searchParams:
         </p>
         <form method="get" action="/api/reports/orders/export" className="flex flex-wrap items-end gap-3">
           <Field label="From">
-            <input type="date" name="from" defaultValue={addDays(today, -29)} required className={fieldClass} />
+            <input type="date" name="from" defaultValue={addDays(today, -29)} required className={`${fieldClass} sm:w-44`} />
           </Field>
           <Field label="To">
-            <input type="date" name="to" defaultValue={today} required className={fieldClass} />
+            <input type="date" name="to" defaultValue={today} required className={`${fieldClass} sm:w-44`} />
           </Field>
           <Field label="By">
-            <select name="by" defaultValue="booked" className={fieldClass}>
+            <select name="by" defaultValue="booked" className={`${fieldClass} sm:w-44`}>
               <option value="booked">Booking date</option>
               <option value="due">Due date</option>
             </select>
           </Field>
-          <button type="submit" className={primaryClass}>
+          <button type="submit" className={buttonClass()}>
             Download CSV
           </button>
         </form>

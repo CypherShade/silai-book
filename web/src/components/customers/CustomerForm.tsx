@@ -89,15 +89,15 @@ export default function CustomerForm({ customer }: { customer?: Customer }) {
       </div>
       {existingId && (
         <p className="text-sm sm:col-span-3">
-          <Link href={`/owner/customers/${existingId}`} className="font-medium text-teal-700 hover:underline">
-            Open the customer with this number →
+          <Link href={`/owner/customers/${existingId}`} className="font-medium text-brand-700 hover:underline">
+            Open the customer with this number
           </Link>
         </p>
       )}
       {message && (
         <p
           role={message.kind === 'error' ? 'alert' : 'status'}
-          className={`text-sm sm:col-span-3 ${message.kind === 'ok' ? 'text-teal-700' : 'text-red-600'}`}
+          className={`text-sm sm:col-span-3 ${message.kind === 'ok' ? 'text-thread-700' : 'text-red-600'}`}
         >
           {message.text}
         </p>

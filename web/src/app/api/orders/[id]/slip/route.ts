@@ -6,7 +6,7 @@
 import { withHandler } from '@/server/http/handler';
 import { AppError } from '@/server/http/AppError';
 import { orderIdSchema } from '@/lib/validators/order';
-import { getBookedOrder } from '@/server/services/booking';
+import { getBookedOrder, getStatusToken } from '@/server/services/booking';
 import { streamSlip } from '@/server/services/pdf';
 import { getShop } from '@/server/services/shop';
 
@@ -15,5 +15,6 @@ export const runtime = 'nodejs';
 export const GET = withHandler({ roles: ['owner', 'customer'] }, async ({ params, user }) => {
   const order = await getBookedOrder(orderIdSchema.parse(params.id));
   if (user.role === 'customer' && order.customer.id !== user.id) throw AppError.forbidden();
-  return streamSlip(order, await getShop());
+  const [shop, statusToken] = await Promise.all([getShop(), getStatusToken(order.id)]);
+  return streamSlip(order, shop, statusToken);
 });

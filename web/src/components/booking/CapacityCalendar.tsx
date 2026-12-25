@@ -11,7 +11,9 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Icon from '@/components/ui/Icon';
 import { api, errorMessage } from '@/lib/apiClient';
+import { formatDate } from '@/lib/format';
 import { addDays, monthRange, type CapacityRange, type DayCapacity } from '@/lib/validators/order';
 
 interface Props {
@@ -55,12 +57,12 @@ function dayState(day: DayCapacity, piecesNeeded: number): DayState {
 }
 
 const STATE_CLASSES: Record<DayState, string> = {
-  past: 'bg-gray-50 text-gray-300',
-  closed: 'bg-gray-100 text-gray-500',
+  past: 'text-gray-300',
+  closed: 'bg-gray-100 text-gray-600',
   full: 'bg-red-50 text-red-700',
   short: 'bg-red-50 text-red-700',
-  tight: 'bg-amber-50 text-amber-900 hover:bg-amber-100',
-  open: 'bg-teal-50 text-teal-900 hover:bg-teal-100',
+  tight: 'bg-tape-100 text-tape-900 hover:bg-tape-200',
+  open: 'bg-thread-50 text-thread-900 hover:bg-thread-100',
 };
 
 function dayLabel(day: DayCapacity, state: DayState): string {
@@ -109,29 +111,29 @@ export default function CapacityCalendar({ today, initial, value, onChange, piec
           type="button"
           onClick={() => setMonth((m) => shiftMonth(m, -1))}
           disabled={month <= firstMonth || loading}
-          className="rounded-lg px-2 py-1 text-sm text-teal-700 hover:bg-teal-50 disabled:text-gray-300"
+          className="flex size-11 items-center justify-center rounded-xl text-brand-700 hover:bg-brand-50 disabled:text-gray-300"
           aria-label="Previous month"
         >
-          ←
+          <Icon name="left" />
         </button>
-        <p className="text-sm font-semibold text-gray-900" aria-live="polite">
+        <p className="font-display text-lg font-semibold text-gray-900" aria-live="polite">
           {monthTitle(month)}
-          {loading && <span className="ml-2 text-xs font-normal text-gray-500">loading…</span>}
+          {loading && <span className="ml-2 text-xs font-normal text-gray-600">loading…</span>}
         </p>
         <button
           type="button"
           onClick={() => setMonth((m) => shiftMonth(m, 1))}
           disabled={month >= lastMonth || loading}
-          className="rounded-lg px-2 py-1 text-sm text-teal-700 hover:bg-teal-50 disabled:text-gray-300"
+          className="flex size-11 items-center justify-center rounded-xl text-brand-700 hover:bg-brand-50 disabled:text-gray-300"
           aria-label="Next month"
         >
-          →
+          <Icon name="right" />
         </button>
       </div>
 
       <div role="grid" aria-label={`Due dates in ${monthTitle(month)}`} className="grid grid-cols-7 gap-1 text-center">
         {WEEKDAYS.map((w) => (
-          <div key={w} role="columnheader" className="py-1 text-xs font-medium text-gray-500">
+          <div key={w} role="columnheader" className="py-1 text-xs font-medium text-gray-600">
             {w}
           </div>
         ))}
@@ -158,29 +160,29 @@ export default function CapacityCalendar({ today, initial, value, onChange, piec
               title={day.closed && day.closedReason ? day.closedReason : undefined}
               onClick={() => onChange(day.date)}
               className={[
-                'flex h-14 flex-col items-center justify-center rounded-lg text-sm transition-colors disabled:cursor-not-allowed',
+                'flex h-14 min-w-0 flex-col items-center justify-center rounded-xl text-sm transition-colors disabled:cursor-not-allowed',
                 STATE_CLASSES[state],
-                isSelected ? 'ring-2 ring-teal-700 ring-offset-1' : '',
+                isSelected ? 'bg-brand-700! text-white!' : '',
                 day.date === today ? 'font-semibold' : '',
               ].join(' ')}
             >
               <span className="tabular-nums">{Number(day.date.slice(8))}</span>
-              {label && <span className="text-[10px] leading-tight">{label}</span>}
+              {label && <span className="text-[11px] leading-tight">{label}</span>}
             </button>
           );
         })}
       </div>
 
       <div className="flex flex-wrap gap-3 text-xs text-gray-600">
-        <span><span className="mr-1 inline-block size-2 rounded-full bg-teal-500" />Room</span>
-        <span><span className="mr-1 inline-block size-2 rounded-full bg-amber-500" />Nearly full</span>
+        <span><span className="mr-1 inline-block size-2 rounded-full bg-thread-400" />Room</span>
+        <span><span className="mr-1 inline-block size-2 rounded-full bg-tape-400" />Nearly full</span>
         <span><span className="mr-1 inline-block size-2 rounded-full bg-red-500" />Full or not enough for {piecesNeeded} {piecesNeeded === 1 ? 'piece' : 'pieces'}</span>
         <span><span className="mr-1 inline-block size-2 rounded-full bg-gray-400" />Closed</span>
       </div>
 
       {selected && (
         <p className="text-sm text-gray-700">
-          Due <strong>{selected.date}</strong>: {selected.remaining} of {selected.capacity} pieces left before this order.
+          Due <strong>{formatDate(selected.date)}</strong>: {selected.remaining} of {selected.capacity} pieces left before this order.
         </p>
       )}
       {loadError && <p role="alert" className="text-sm text-red-600">{loadError}</p>}

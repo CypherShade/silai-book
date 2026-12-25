@@ -23,14 +23,7 @@ export default async function OwnerCustomersPage({ searchParams }: { searchParam
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <h1 className="text-2xl font-semibold text-gray-900">Customers</h1>
-
-      <Card title="Add walk-in customer">
-        <p className="-mt-2 mb-4 text-sm text-gray-600">
-          Name and phone only. The customer can get a login later with the same number.
-        </p>
-        <CustomerForm />
-      </Card>
+      <h1 className="text-4xl text-gray-900">Customers</h1>
 
       <Card title={q ? `Results for “${q}”` : 'Newest customers'}>
         <div className="mb-4">
@@ -42,7 +35,7 @@ export default async function OwnerCustomersPage({ searchParams }: { searchParam
         ) : (
           <div className="-mx-5 overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-gray-200 text-xs uppercase tracking-wide text-gray-500">
+              <thead className="border-b border-gray-200 text-sm text-gray-600">
                 <tr>
                   <th scope="col" className="px-3 py-2 sm:px-5 font-medium">Name</th>
                   <th scope="col" className="hidden px-3 py-2 sm:px-5 font-medium sm:table-cell">Phone</th>
@@ -52,20 +45,20 @@ export default async function OwnerCustomersPage({ searchParams }: { searchParam
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {customers.map((c) => (
-                  <tr key={c.id} className="hover:bg-gray-50">
+                  <tr key={c.id} className="transition-colors hover:bg-brand-50">
                     <td className="px-3 py-3 sm:px-5">
-                      <Link href={`/owner/customers/${c.id}`} className="font-medium text-teal-700 hover:underline">
+                      <Link href={`/owner/customers/${c.id}`} className="font-medium text-brand-700 hover:underline">
                         {c.name}
                       </Link>
                       {c.isWalkIn && (
-                        <span className="ml-2 rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">Walk-in</span>
+                        <span className="ml-2 rounded-full bg-gray-100 px-2.5 font-sans tracking-normal py-0.5 text-xs text-gray-700">Walk-in</span>
                       )}
                       {/* Phones: the phone column is hidden, so it goes under the name */}
                       <span className="mt-0.5 block text-xs tabular-nums text-gray-600 sm:hidden">{c.phone}</span>
                     </td>
                     <td className="hidden px-3 py-3 sm:px-5 tabular-nums text-gray-700 sm:table-cell">{c.phone}</td>
                     <td className="px-3 py-3 sm:px-5 text-right tabular-nums text-gray-700">{c.orderCount}</td>
-                    <td className={`px-3 py-3 sm:px-5 text-right tabular-nums ${c.balanceDue > 0 ? 'font-medium text-gray-900' : 'text-gray-500'}`}>
+                    <td className={`px-3 py-3 sm:px-5 text-right tabular-nums ${c.balanceDue > 0 ? 'font-medium text-gray-900' : 'text-gray-600'}`}>
                       {c.balanceDue > 0 ? formatRs(c.balanceDue) : '—'}
                     </td>
                   </tr>
@@ -75,8 +68,15 @@ export default async function OwnerCustomersPage({ searchParams }: { searchParam
           </div>
         )}
         {customers.length === 50 && (
-          <p className="mt-3 text-xs text-gray-500">Showing the first 50. Type more of the name or number to narrow it down.</p>
+          <p className="mt-3 text-xs text-gray-600">Showing the first 50. Type more of the name or number to narrow it down.</p>
         )}
+      </Card>
+
+      <Card title="Add walk-in customer">
+        <p className="-mt-2 mb-4 text-sm text-gray-600">
+          Name and phone only. The customer can get a login later with the same number.
+        </p>
+        <CustomerForm />
       </Card>
     </div>
   );

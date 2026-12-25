@@ -13,7 +13,7 @@ export function thumbUrl(url: string): string {
 
 export default function PhotoThumb({ url, alt }: { url: string; alt: string }) {
   return (
-    <a href={url} target="_blank" rel="noreferrer" className="block size-20 overflow-hidden rounded-lg border border-gray-200">
+    <a href={url} target="_blank" rel="noreferrer" className="block size-20 overflow-hidden rounded-xl border border-gray-200 transition-colors hover:border-brand-400">
       <Image src={thumbUrl(url)} alt={alt} width={80} height={80} unoptimized className="size-20 object-cover" />
     </a>
   );

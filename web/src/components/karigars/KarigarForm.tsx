@@ -14,6 +14,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
+import PasswordInput from '@/components/ui/PasswordInput';
 import { api, ApiError, errorMessage } from '@/lib/apiClient';
 import {
   createKarigarSchema,
@@ -66,9 +67,8 @@ export default function KarigarForm({ karigar, onDone }: { karigar?: Karigar; on
         error={errors.phone?.message}
         {...register('phone')}
       />
-      <Input
+      <PasswordInput
         label={karigar ? 'New password' : 'Password'}
-        type="password"
         autoComplete="new-password"
         hint={karigar ? 'Leave empty to keep the old one' : 'At least 8 characters'}
         error={errors.password?.message}
@@ -87,7 +87,7 @@ export default function KarigarForm({ karigar, onDone }: { karigar?: Karigar; on
       {message && (
         <p
           role={message.tone === 'error' ? 'alert' : 'status'}
-          className={`text-sm sm:col-span-4 ${message.tone === 'ok' ? 'text-teal-700' : 'text-red-600'}`}
+          className={`text-sm sm:col-span-4 ${message.tone === 'ok' ? 'text-thread-700' : 'text-red-600'}`}
         >
           {message.text}
         </p>

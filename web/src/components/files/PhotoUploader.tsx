@@ -13,6 +13,7 @@
 
 import { useRef, useState, type ChangeEvent } from 'react';
 import Button from '@/components/ui/Button';
+import Icon from '@/components/ui/Icon';
 import PhotoThumb from '@/components/files/PhotoThumb';
 import { api, errorMessage } from '@/lib/apiClient';
 import { useRefresh } from '@/lib/useRefresh';
@@ -98,6 +99,7 @@ export default function PhotoUploader({ orderId, itemId, pieceName, photos, orde
             onChange={onFile}
           />
           <Button size="sm" variant="secondary" loading={busy} onClick={() => input.current?.click()}>
+            {!busy && <Icon name="camera" className="size-4" />}
             Add photo
           </Button>
           <span className="ml-2 text-xs text-gray-600">
