@@ -10,7 +10,7 @@
 [![Last commit](https://img.shields.io/github/last-commit/CypherShade/silai-book?style=flat-square&labelColor=2a2033&color=f07f2d)](https://github.com/CypherShade/silai-book/commits/main)
 [![Contributors](https://img.shields.io/github/contributors/CypherShade/silai-book?style=flat-square&labelColor=2a2033&color=6a5876)](https://github.com/CypherShade/silai-book/graphs/contributors)
 
-**[See it](#see-it)** · **[Features](#features)** · **[Run it](#run-it-in-3-steps)** · **[How it works](#how-it-works)** · **[API](#api-reference)** · **[Team](#team)**
+**[Live site](https://silaibook-production.up.railway.app)** · **[See it](#see-it)** · **[Features](#features)** · **[Run it](#run-it-in-3-steps)** · **[How it works](#how-it-works)** · **[API](#api-reference)** · **[Team](#team)**
 
 </div>
 
@@ -107,7 +107,7 @@ The karigar opens a piece and sees the sizes and one big button. The customer se
 | **Status service** | Node.js native `http` + `url`, `pg` |
 | **DevOps** | Git + GitHub, Docker (multi-stage, `standalone` output), Docker Compose, GitHub Actions, ESLint, Prettier |
 | **Testing** | Vitest, Postman, Playwright (optional) |
-| **Hosting** | Render or Railway (Docker) for `web` and `status-lookup`, Neon, Cloudinary |
+| **Hosting** | Railway (Docker) for `web` and `status-lookup`, Neon, Cloudinary |
 
 </details>
 
@@ -161,8 +161,8 @@ The team's shared `dev` database is already set up. Agree in the group before yo
 | `CLOUDINARY_URL` | `cloudinary://key:secret@cloud-name` | Photo storage |
 | `STATUS_PORT` | `4002` | Status lookup service port |
 | `STATUS_BASE_URL` | `http://localhost:4002` | Used in the QR code on order slips |
-| `TRUST_PROXY` | `true` | Only when deployed behind Render/Railway: rate limits read the client IP from the proxy's (last) `X-Forwarded-For` entry. Leave empty locally. |
-| `CLIENT_IP_HEADER` | `cf-connecting-ip` | Optional: a header the host sets to the visitor's real address, for the rate limits. Used only with `TRUST_PROXY=true`. |
+| `TRUST_PROXY` | `true` | Only when deployed behind a proxy such as Railway: rate limits read the client IP from the proxy's (last) `X-Forwarded-For` entry. Leave empty locally. |
+| `CLIENT_IP_HEADER` | `x-real-ip` | Optional: a header the host sets to the visitor's real address, for the rate limits. Used only with `TRUST_PROXY=true`. |
 | `LOG_DIR` | `/app/logs` | Where log files are written (Docker volume) |
 | `WATCHPACK_POLLING` | `true` | Only if hot reload doesn't work in Docker on Windows |
 
@@ -186,7 +186,7 @@ The team's shared `dev` database is already set up. Agree in the group before yo
 | `npm run migrate:down` | Roll back the last migration |
 | `npm run migrate:create -- <name>` | New timestamped migration file |
 | `npm run seed` | Load test data (**dev branch only**) |
-| `npm run seed:demo` | Load clean demo data (**main branch, Owais only**) |
+| `npm run seed:demo` | Load clean demo data (**Neon `production` branch, Owais only**) |
 
 | Command | Does |
 | --- | --- |
@@ -459,17 +459,17 @@ Owais creates the Neon project and both branches, and shares only the `dev` conn
 
 | Branch | Used by | Contains | Who has the string |
 | --- | --- | --- | --- |
-| `main` | Deployed app, final demo | Clean demo data | Owais + hosting env vars only |
+| `production` | Deployed app, final demo | Clean demo data | Owais + hosting env vars only |
 | `dev` | All three members, daily work | Test data | Whole team (shared privately) |
 
 ```mermaid
 flowchart LR
-    M1["Migration file<br/>in a PR"] --> R["Reviewed"] --> D["Run on dev"] --> T["Team tests"] --> G["Merged to Git main"] --> P["Owais runs it<br/>on Neon main"]
+    M1["Migration file<br/>in a PR"] --> R["Reviewed"] --> D["Run on dev"] --> T["Team tests"] --> P["Owais runs it<br/>on Neon production"] --> G["Merged to Git main"]
 ```
 
-* Schema reaches `main` **only** through migration files. Nobody edits `main` by hand.
-* Demo data reaches `main` **only** through `npm run seed:demo`.
-* Test data from `dev` is never copied to `main`.
+* Schema reaches `production` **only** through migration files. Nobody edits `production` by hand.
+* Demo data reaches `production` **only** through `npm run seed:demo`.
+* Test data from `dev` is never copied to `production`.
 
 ### Entity relationship diagram
 
@@ -767,39 +767,63 @@ docker compose exec web npm test
 
 ## Deployment
 
-The live link will be added here after the first release.
+**Live site: [silaibook-production.up.railway.app](https://silaibook-production.up.railway.app)**
 
 | Part | Host | Notes |
 | --- | --- | --- |
-| `web` | Render | Built from `web/Dockerfile` (production stage); settings in `render.yaml` |
-| `status-lookup` | Render | Built from `status-lookup/Dockerfile`; settings in `render.yaml` |
-| Database | Neon `main` branch | Migrations + `seed:demo` run by Owais |
+| `web` | Railway | Built from `web/Dockerfile` (production stage) |
+| `status-lookup` | Railway | Built from `status-lookup/Dockerfile`; the page a slip's QR code opens |
+| Database | Neon `production` branch | Migrations + `seed:demo` run by Owais |
 | Photos | Cloudinary | Same account as development |
 
 > [!NOTE]
 > **Why not Vercel?** Serverless functions don't keep memory or files between requests, so the in-memory rate limiter, the `EventEmitter` listeners and the log files would not work reliably. A long-running Docker container keeps them working.
 
-**First deploy, on Render's free plan**
+**First deploy, on Railway**
 
-[`render.yaml`](render.yaml) describes both services, so there is almost nothing to fill in.
+No credit card is needed. Both services live in one Railway project.
 
-1. Neon: open the `main` branch and copy its **pooled** connection string.
+1. Neon: open the `production` branch and copy its **pooled** connection string.
 2. Prepare that database from the `web` folder (PowerShell). Seed only a database without real data:
    ```powershell
-   $env:DATABASE_URL = "<main string>"
+   $env:DATABASE_URL = "<production string>"
    npm run migrate
    $env:DEMO_PASSWORD = "<at least 10 characters>"
    npm run seed:demo
    Remove-Item Env:DATABASE_URL, Env:DEMO_PASSWORD
    ```
-3. Render: **New > Blueprint**, connect this repository, choose the `main` branch.
-4. Paste `DATABASE_URL` and `CLOUDINARY_URL` when it asks, then **Deploy Blueprint**.
-5. Open `/api/health?db=1` on the website and `/health` on the status page. Then log in, print one slip and scan it.
+3. Railway: **New Project > Deploy from GitHub repo**, and add this repository as two services, both on the `main` Git branch:
 
-Later merges to `main` deploy by themselves once CI is green. Run new migrations on `main` before merging.
+   | Service | Root Directory | Healthcheck Path |
+   | --- | --- | --- |
+   | `silaibook` | `/web` | `/api/health` |
+   | `silaibook-status` | `/status-lookup` | `/health` |
+
+4. Give each service an address under **Settings > Networking > Generate Domain**.
+5. Fill in **Variables**. They belong to one service only, so set them on both:
+
+   | Key | `silaibook` | `silaibook-status` |
+   | --- | --- | --- |
+   | `DATABASE_URL` | production string | production string |
+   | `TRUST_PROXY` | `true` | `true` |
+   | `CLIENT_IP_HEADER` | `x-real-ip` | `x-real-ip` |
+   | `CLOUDINARY_URL` | from Cloudinary | not needed |
+   | `JWT_SECRET` | a new random value, 32+ characters | not needed |
+   | `JWT_EXPIRES_IN` | `1d` | not needed |
+   | `APP_ORIGIN` | the website's `https://` address | not needed |
+   | `STATUS_BASE_URL` | the status page's `https://` address | not needed |
+
+6. Click **Deploy**. Saved variables are not used until you do.
+7. Open `/api/health?db=1` on the website and `/health` on the status page. Then log in, print one slip and scan it.
+
+**If a deploy fails:** `DATABASE_URL is not set` or `Invalid environment variables` in the **Deploy Logs** means a variable is missing or wrong. If logging in says the origin is not allowed, `APP_ORIGIN` does not match the website's address.
+
+**Later releases:** run new migrations on Neon `production` before merging to `main`.
 
 > [!NOTE]
-> Free services sleep after 15 minutes and take about a minute to wake up, so open both a few minutes before a demo. Don't ping them around the clock: all free services of a workspace share 750 hours a month, and these two would need about 1,488.
+> A new Railway account gets a trial: 30 days or $5, whichever ends first. The services then stop until someone picks the **Free** plan and redeploys. That plan includes $5 of usage a month, and services sleep when idle, so open both addresses a few minutes before a demo.
+
+[`render.yaml`](render.yaml) sets up the same two services on Render, which asks for a credit card. It is not used by the live site.
 
 <p align="center"><img src="docs/images/stitch.svg" alt="" width="100%"></p>
 
