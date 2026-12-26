@@ -53,14 +53,23 @@ export function hit(key: string, { limit, windowMs }: RateLimitOptions): RateLim
  *
  * Next.js fills x-forwarded-for with the socket address only when the header
  * is missing, so a client can put its own value in. Behind Render/Railway
- * (TRUST_PROXY=true) the proxy appends the real address as the last entry.
+ * (TRUST_PROXY=true) the proxy appends an address as the last entry.
+ *
+ * On Render that last entry can be one of its own proxies, which would put every
+ * visitor under one limit. CLIENT_IP_HEADER names the header its edge fills with
+ * the visitor's address (cf-connecting-ip); the last entry is the fallback.
  * Because the IP can be faked, sensitive limits (login) also limit per account.
  */
 export function clientIp(req: Request): string {
+  const { TRUST_PROXY, CLIENT_IP_HEADER } = env();
+  if (TRUST_PROXY && CLIENT_IP_HEADER) {
+    const real = req.headers.get(CLIENT_IP_HEADER)?.trim();
+    if (real) return real;
+  }
   const forwarded = req.headers.get('x-forwarded-for');
   if (!forwarded) return 'unknown';
   const parts = forwarded.split(',').map((p) => p.trim()).filter(Boolean);
-  const ip = env().TRUST_PROXY ? parts[parts.length - 1] : parts[0];
+  const ip = TRUST_PROXY ? parts[parts.length - 1] : parts[0];
   return ip || 'unknown';
 }
 

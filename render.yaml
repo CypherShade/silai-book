@@ -1,0 +1,72 @@
+# Render Blueprint: the website and the QR status page, both on the free plan [A]
+#
+#   Render dashboard -> New -> Blueprint -> pick this repository.
+#   It asks once for DATABASE_URL and CLOUDINARY_URL. Everything else is set here.
+#
+# Free services sleep after 15 minutes without visitors and take about a minute
+# to wake up. That is on purpose: all free services of a workspace share 750
+# hours a month, and two that never sleep would need about 1,488.
+#
+# The steps are in the README under "Deployment".
+
+services:
+  - type: web
+    name: silaibook
+    runtime: docker
+    plan: free
+    region: ohio # next to the Neon database (AWS us-east-2)
+    dockerfilePath: ./web/Dockerfile
+    dockerContext: ./web
+    healthCheckPath: /api/health # does not touch the database
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - web/**
+    envVars:
+      - key: DATABASE_URL # Neon `main` branch, pooled connection string
+        sync: false
+      - key: CLOUDINARY_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 1d
+      # Render fills in the public addresses, so logins and QR codes always match them.
+      - key: APP_ORIGIN
+        fromService:
+          name: silaibook
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: STATUS_BASE_URL
+        fromService:
+          name: silaibook-status
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      # The visitor's real address, for the rate limits (set by Render's edge, not by the visitor).
+      - key: TRUST_PROXY
+        value: "true"
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip
+
+  - type: web
+    name: silaibook-status
+    runtime: docker
+    plan: free
+    region: ohio
+    dockerfilePath: ./status-lookup/Dockerfile
+    dockerContext: ./status-lookup
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - status-lookup/**
+    envVars:
+      - key: DATABASE_URL # the same database as the website
+        fromService:
+          name: silaibook
+          type: web
+          envVarKey: DATABASE_URL
+      - key: TRUST_PROXY
+        value: "true"
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip

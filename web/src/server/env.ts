@@ -35,6 +35,11 @@ const schema = z.object({
     .enum(['true', 'false', ''])
     .optional()
     .transform((v) => v === 'true'),
+  // A header the host sets to the visitor's real address. Only read with TRUST_PROXY=true.
+  CLIENT_IP_HEADER: z
+    .string()
+    .optional()
+    .transform((v) => v?.trim().toLowerCase() || undefined),
   LOG_DIR: z.string().default('logs'),
 });
 

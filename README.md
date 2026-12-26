@@ -162,7 +162,7 @@ The team's shared `dev` database is already set up. Agree in the group before yo
 | `STATUS_PORT` | `4002` | Status lookup service port |
 | `STATUS_BASE_URL` | `http://localhost:4002` | Used in the QR code on order slips |
 | `TRUST_PROXY` | `true` | Only when deployed behind Render/Railway: rate limits read the client IP from the proxy's (last) `X-Forwarded-For` entry. Leave empty locally. |
-| `CLIENT_IP_HEADER` | `x-real-ip` | Optional, status service only: a header the host sets to the real client IP. Used only with `TRUST_PROXY=true`. |
+| `CLIENT_IP_HEADER` | `cf-connecting-ip` | Optional: a header the host sets to the visitor's real address, for the rate limits. Used only with `TRUST_PROXY=true`. |
 | `LOG_DIR` | `/app/logs` | Where log files are written (Docker volume) |
 | `WATCHPACK_POLLING` | `true` | Only if hot reload doesn't work in Docker on Windows |
 
@@ -771,20 +771,35 @@ The live link will be added here after the first release.
 
 | Part | Host | Notes |
 | --- | --- | --- |
-| `web` | Render or Railway | Built from `web/Dockerfile` (production stage); env vars set in the dashboard with the **`main`** branch string |
-| `status-lookup` | Render or Railway | Built from `status-lookup/Dockerfile` |
+| `web` | Render | Built from `web/Dockerfile` (production stage); settings in `render.yaml` |
+| `status-lookup` | Render | Built from `status-lookup/Dockerfile`; settings in `render.yaml` |
 | Database | Neon `main` branch | Migrations + `seed:demo` run by Owais |
 | Photos | Cloudinary | Same account as development |
 
 > [!NOTE]
 > **Why not Vercel?** Serverless functions don't keep memory or files between requests, so the in-memory rate limiter, the `EventEmitter` listeners and the log files would not work reliably. A long-running Docker container keeps them working.
 
-**Release checklist**
+**First deploy, on Render's free plan**
 
-1. Merge freeze on `main`.
-2. `DATABASE_URL=<main string> npm run migrate`
-3. `DATABASE_URL=<main string> npm run seed:demo`
-4. Deploy, then check `/api/health`, `:4002/health`, login and one full order.
+[`render.yaml`](render.yaml) describes both services, so there is almost nothing to fill in.
+
+1. Neon: open the `main` branch and copy its **pooled** connection string.
+2. Prepare that database from the `web` folder (PowerShell). Seed only a database without real data:
+   ```powershell
+   $env:DATABASE_URL = "<main string>"
+   npm run migrate
+   $env:DEMO_PASSWORD = "<at least 10 characters>"
+   npm run seed:demo
+   Remove-Item Env:DATABASE_URL, Env:DEMO_PASSWORD
+   ```
+3. Render: **New > Blueprint**, connect this repository, choose the `main` branch.
+4. Paste `DATABASE_URL` and `CLOUDINARY_URL` when it asks, then **Deploy Blueprint**.
+5. Open `/api/health?db=1` on the website and `/health` on the status page. Then log in, print one slip and scan it.
+
+Later merges to `main` deploy by themselves once CI is green. Run new migrations on `main` before merging.
+
+> [!NOTE]
+> Free services sleep after 15 minutes and take about a minute to wake up, so open both a few minutes before a demo. Don't ping them around the clock: all free services of a workspace share 750 hours a month, and these two would need about 1,488.
 
 <p align="center"><img src="docs/images/stitch.svg" alt="" width="100%"></p>
 
